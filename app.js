@@ -16,6 +16,7 @@ let dernierTrimestreTraite = 0;
 
 function msg(texte, erreur = false) {
   const el = document.getElementById('zone-msg');
+  if (!el) return;
   el.style.display = 'block';
   el.style.borderLeftColor = erreur ? '#ef4444' : '#10b981';
   el.innerHTML = texte;
@@ -44,8 +45,10 @@ function enregistrerTxBrh(libelle) {
 function ouvrirPage(page) {
   pageActuelle = page;
   document.querySelectorAll('.menu-item').forEach(el => el.classList.remove('actif'));
-  document.getElementById('tab-' + page).classList.add('actif');
-  document.getElementById('zone-msg').style.display = 'none';
+  const tab = document.getElementById('tab-' + page);
+  if (tab) tab.classList.add('actif');
+  const zMsg = document.getElementById('zone-msg');
+  if (zMsg) zMsg.style.display = 'none';
   actualiser();
 }
 function avancerTemps(jours) {
@@ -103,6 +106,7 @@ function avancerTemps(jours) {
       }
     });
   }
+
   if (G.files_attente_def) {
     for (let i = G.files_attente_def.recrutements.length - 1; i >= 0; i--) {
       const r = G.files_attente_def.recrutements[i];
@@ -126,7 +130,8 @@ function avancerTemps(jours) {
       }
     }
   }
-      if (G.gestion_min) {
+
+  if (G.gestion_min) {
     const usure = Math.max(1, Math.round(jours / 12));
     Object.values(G.gestion_min).forEach(gm => {
       gm.log_etat = Math.max(10, gm.log_etat - usure);
@@ -134,7 +139,6 @@ function avancerTemps(jours) {
     });
   }
 
-  // Jugements automatiques des tribunaux en temps réel (libérations vs condamnations)
   if (G.pnh.prisons_liste && jours >= 7) {
     const condamnations = Math.round((jours / 7) * (8 + Math.round(G.controle / 12)));
     const liberations = Math.round((jours / 7) * (5 + Math.round(G.jus.etat_droit / 10)));
@@ -142,10 +146,19 @@ function avancerTemps(jours) {
     G.pnh.detenus = G.pnh.prisons_liste.reduce((a, p) => a + p.detenus, 0);
   }
 
-  // Mise à jour de l'indice de circulation routière en temps réel
   if (G.circulation) {
     const etatEngins = G.gestion_min?.travaux?.spe_etat || 55;
     G.circulation.indice = Math.min(100, Math.max(15, Math.round((G.controle * 0.55) + (etatEngins * 0.25) + (G.nb_chantiers_tp * 1.5))));
+  }
+
+  if (G.files_ministeres) {
+    Object.keys(G.files_ministeres).forEach(min => {
+      const liste = G.files_ministeres[min];
+      for (let i = liste.length - 1; i >= 0; i--) {
+        liste[i].jours -= jours;
+        if (liste[i].jours <= 0) { liste[i].appliquer(); msg(`✅ <b>ACHÈVEMENT (${min.toUpperCase()}) :</b> ${liste[i].libelle} terminé et opérationnel !`); liste.splice(i, 1); }
+      }
+    });
   }
 
   const trimActuel = Math.floor((G.jour_total - 1) / 90);
@@ -159,7 +172,6 @@ function avancerTemps(jours) {
   sauvegarderPartie(true);
   verifierFinDePartie();
 }
-
 function actualiser() {
   G.tension = Math.max(0, Math.min(100, G.tension));
   G.legitimite = Math.max(0, Math.min(100, G.legitimite));
@@ -184,13 +196,13 @@ function actualiser() {
   document.getElementById('emp-cho').innerText = G.taux_chomage.toFixed(1) + "%";
 
   document.getElementById('m-tresor').innerText = G.tresorerie.toFixed(1) + " Milliards HTG";
-  document.getElementById('m-controle').innerText = "Caisse: " + G.caisses.defense.toFixed(1) + " Milliards HTG | " + G.controle + "%";
-  document.getElementById('m-tp').innerText = "Caisse: " + G.caisses.travaux.toFixed(1) + " Milliards HTG | " + G.nb_chantiers_tp;
-  document.getElementById('m-agr').innerText = "Caisse: " + G.caisses.agriculture.toFixed(1) + " Milliards HTG | " + G.agr.autosuffisance + "%";
-  document.getElementById('m-edu').innerText = "Caisse: " + G.caisses.education.toFixed(1) + " Milliards HTG | " + G.edu.scol + "%";
-  document.getElementById('m-leg').innerText = "Caisse: " + G.caisses.social.toFixed(1) + " Milliards HTG | " + G.legitimite + "%";
-  document.getElementById('m-dip').innerText = "Caisse: " + G.caisses.diplomatie.toFixed(1) + " Milliards HTG | " + G.soutien_int + "%";
-  document.getElementById('m-ten').innerText = "Caisse: " + G.caisses.justice.toFixed(1) + " Milliards HTG | " + G.tension + "/100";
+  document.getElementById('m-controle').innerText = "Caisse: " + G.caisses.defense.toFixed(1) + " Mds | " + G.controle + "%";
+  document.getElementById('m-tp').innerText = "Caisse: " + G.caisses.travaux.toFixed(1) + " Mds | " + G.nb_chantiers_tp;
+  document.getElementById('m-agr').innerText = "Caisse: " + G.caisses.agriculture.toFixed(1) + " Mds | " + G.agr.autosuffisance + "%";
+  document.getElementById('m-edu').innerText = "Caisse: " + G.caisses.education.toFixed(1) + " Mds | " + G.edu.scol + "%";
+  document.getElementById('m-leg').innerText = "Caisse: " + G.caisses.social.toFixed(1) + " Mds | " + G.legitimite + "%";
+  document.getElementById('m-dip').innerText = "Caisse: " + G.caisses.diplomatie.toFixed(1) + " Mds | " + G.soutien_int + "%";
+  document.getElementById('m-ten').innerText = "Caisse: " + G.caisses.justice.toFixed(1) + " Mds | " + G.tension + "/100";
 
   const btnHdrCharger = document.getElementById('btn-hdr-charger');
   if (btnHdrCharger) btnHdrCharger.disabled = (localStorage.getItem('haiti2026_save') === null);
@@ -206,11 +218,12 @@ function actualiser() {
   else if (pageActuelle === 'diplomatie') zone.innerHTML = renderDiplomatie();
   else if (pageActuelle === 'justice') zone.innerHTML = renderJustice();
 }
+
 function renderAccueil() {
   return `<div class="rapport-box" style="border-left-color:#d4af37;">
     <strong style="color:#d4af37;">📋 BRIEFING QUOTIDIEN DU CABINET MINISTÉRIEL</strong><br><br>
     • <strong>💰 Finances & BRH :</strong> Compte courant Trésor : <b>${G.tresorerie.toFixed(1)} Milliards HTG</b> | Taux BRH : <b>1 USD = ${G.banques.fx} HTG</b> (${G.politique_monetaire.reseau}).<br>
-    • <strong>🛡 Défense & PNH :</strong> Blocus RN1/RN2 par <em>Viv Ansanm</em> (Caisse : <b>${G.caisses.defense.toFixed(1)} Milliards HTG</b>).<br>
+    • <strong>🛡 Défense & PNH :</strong> Blocus RN1/RN2 par <em>Viv Ansanm</em> (Caisse : <b>${G.caisses.defense.toFixed(1)} Milliards HTG</b>) | Circulation : <b>${G.circulation?.indice || 34}%</b>.<br>
     • <strong>🏗 Travaux Publics :</strong> Palais (${G.etat_palais}%) & Port (${G.etat_port}%) (Caisse : <b>${G.caisses.travaux.toFixed(1)} Milliards HTG</b>).<br>
     • <strong>🌾 Agriculture :</strong> ${G.agr.insecurite_alim.toFixed(1)} Millions en faim (Caisse : <b>${G.caisses.agriculture.toFixed(1)} Milliards HTG</b>) | <strong>🎓 Éducation :</strong> ${G.edu.enfants_hors.toFixed(2)} Millions hors école (Caisse : <b>${G.caisses.education.toFixed(1)} Milliards HTG</b>).
   </div>
@@ -352,7 +365,6 @@ function signerContratEco(id) {
   G.tresorerie = Math.round((G.tresorerie - ct.cout) * 10) / 10;
   ct.actif = true; ct.joursRestants = ct.duree;
   enregistrerFlux('sortie', `Activation contrat : ${ct.nom} (${ct.duree}j)`, ct.cout);
-  enregistrerTxBrh(`Contrat économique : ${ct.nom} (-${ct.cout} Milliards HTG)`);
   msg(`🤝 Contrat activé pour <b>${ct.duree} jours</b> : <strong>${ct.nom}</strong> (+${ct.benefTrim} Milliards HTG/trim).`);
   actualiser();
 }
@@ -369,7 +381,6 @@ function creerEntrepriseEtat() {
   G.taux_chomage = Math.max(0, Math.round((G.taux_chomage - 0.5) * 10) / 10);
   G.taux_travail = Math.min(100, Math.round((G.taux_travail + 0.5) * 10) / 10);
   enregistrerFlux('sortie', `Création Entreprise Publique : ${nom}`, cap);
-  enregistrerTxBrh(`Création Entreprise d'État : ${nom} (Capital : ${cap} Milliards HTG)`);
   msg(`🏭 Entreprise d'État créée : <strong>${nom}</strong> (+${benef} Milliards HTG/trim) !`);
   actualiser();
 }
@@ -385,7 +396,6 @@ function exploiterMine(id) {
   m.stockSousSol -= qte; m.enCoursJours = m.dureeJours; m.qteEnCours = qte;
   G.agr.foret = Math.max(0, G.agr.foret - 1); G.tension = Math.min(100, G.tension + 3);
   enregistrerFlux('sortie', `Extraction ${qte.toLocaleString()} ${m.unite} (${m.nom})`, coutHtg);
-  enregistrerTxBrh(`Extraction minière : ${qte.toLocaleString()} ${m.unite} (${m.nom}) — Coût : -${coutHtg} Milliards HTG`);
   msg(`⛏ Extraction lancée : <b>${qte.toLocaleString()} ${m.unite}</b> (-${coutHtg} Milliards HTG). Stock au coffre BRH dans <b>${m.dureeJours} jours</b>.`);
   actualiser();
 }
@@ -402,19 +412,16 @@ function vendreRessourceMarche() {
   if (cpt.devise === "M USD") {
     cpt.solde = Math.round((cpt.solde + valeurUsdM) * 100) / 100;
     if (cpt.id === 'reserves') G.banques.reserves_usd = cpt.solde;
-    enregistrerTxBrh(`Vente Marché Int. : ${qte.toLocaleString()} ${m.unite} (${m.nom}) ➡ +${valeurUsdM} Millions USD sur ${cpt.nom}`);
     msg(`🚢 <b>VENTE INTERNATIONALE :</b> +<b>${valeurUsdM} Millions USD</b> crédités sur <b>${cpt.nom}</b> !`);
   } else {
     const valeurHtgMds = Math.round(((valeurUsdM * G.banques.fx) / 1000) * 100) / 100;
     cpt.solde = Math.round((cpt.solde + valeurHtgMds) * 100) / 100;
     if (cpt.id === 'tresor') G.tresorerie = cpt.solde;
     enregistrerFlux('entree', `Vente exportation ${m.nom}`, valeurHtgMds);
-    enregistrerTxBrh(`Vente & Conversion : ${qte.toLocaleString()} ${m.unite} ➡ +${valeurHtgMds} Milliards HTG sur ${cpt.nom}`);
     msg(`🚢 <b>VENTE & CONVERSION :</b> +<b>${valeurHtgMds} Milliards HTG</b> crédités sur <b>${cpt.nom}</b> !`);
   }
   actualiser();
 }
-
 function echangerRessourceMarche(typeTroc) {
   const id = document.getElementById('in-marche-res').value;
   const qte = parseFloat(document.getElementById('in-marche-qte').value) || 0;
@@ -556,243 +563,6 @@ function renderFinances() {
     </div>`;
   }
 }
-function renderDefense() {
-  const totFadh = G.fadh.infanterie + G.fadh.genie + G.fadh.medical + G.fadh.aviation + G.fadh.marine + (G.fadh.civils || 0);
-  const depFadh = Object.values(G.fadh.dep).reduce((a, b) => a + b, 0);
-  const baseFadh = Math.max(0, totFadh - depFadh);
-
-  const totPnh = G.pnh.reguliers + G.pnh.elite + G.pnh.polifront + G.pnh.gardecotes + (G.pnh.civils || 0);
-  const depPnh = Object.values(G.pnh.dep).reduce((a, b) => a + b, 0);
-  const basePnh = Math.max(0, totPnh - depPnh);
-
-  const deptsOptions = Object.keys(DEPTS_INFO).map(c => `<option value="${c}">${DEPTS_INFO[c].nom} (Ctrl: ${DEPTS_INFO[c].ctrl}%)</option>`).join('');
-  const q = G.files_attente_def || { recrutements: [], livraisons: [], deploiements: [], journal_ops: [] };
-
-  const enCoursHtml = [
-    ...q.recrutements.map(r => `<span style="color:#10b981;">🎓 ${r.libelle} (${r.jours}j)</span>`),
-    ...q.livraisons.map(l => `<span style="color:#fbbf24;">🚢 ${l.libelle} (${l.jours}j)</span>`),
-    ...q.deploiements.map(d => `<span style="color:#38bdf8;">🚛 +${d.qte} ${d.corps.toUpperCase()} ➡ ${DEPTS_INFO[d.code].nom} (${d.jours}j)</span>`)
-  ].join(' | ') || "Aucun mouvement en transit";
-
-  let html = `<div class="rapport-box" style="border-left-color:#3b82f6;">
-    <div><strong>🛡 DÉFENSE & SÉCURITÉ NATIONALE</strong> — Caisse Défense : <b style="color:#10b981;">${G.caisses.defense.toFixed(1)} Milliards HTG</b> | Caisse MTPTC : <b style="color:#fbbf24;">${G.caisses.travaux.toFixed(1)} Milliards HTG</b> | Contrôle : <b>${G.controle}%</b></div>
-    <div style="font-size:0.82em; margin-top:5px; color:#cbd5e1;">⏱ <b>En cours (Temps réel) :</b> ${enCoursHtml}</div>
-  </div>
-  <div class="sous-onglets">
-    <button class="${sousOngletDef==='fadh'?'actif':''}" onclick="sousOngletDef='fadh';actualiser()">🪖 FORCE ARMÉE D'HAÏTI (FAd'H — ${totFadh})</button>
-    <button class="${sousOngletDef==='pnh'?'actif':''}" onclick="sousOngletDef='pnh';actualiser()">🚓 POLICE NATIONALE D'HAÏTI (PNH — ${totPnh})</button>
-    <button class="${sousOngletDef==='op'?'actif':''}" onclick="sousOngletDef='op';actualiser()">⚔ OPÉRATIONS MILITAIRES & POLICIÈRES</button>
-  </div>`;
-
-  if (sousOngletDef === 'fadh') {
-    const lignesBases = (G.fadh.bases_liste || []).map(b => `<tr>
-      <td><small style="color:#60a5fa;">📍 ${b.dept}</small><br><b>${b.nom}</b></td>
-      <td style="text-align:right;"><b>${b.hommes}</b> / ${b.cap} pl.<br><button style="padding:2px 6px; font-size:0.75em;" onclick="agrandirBatiment('fadh','${b.id}')">+100 pl (1.2 Mds MTPTC | ${calculerDureeChantier(30,120)}j)</button></td>
-    </tr>`).join('');
-
-    html += `<div class="ligne-decisions">
-      <div class="decision-card"><div class="decision-titre" style="color:#d4af37;">⭐ 1. ÉTAT-MAJOR FAd'H (FORMATION : 90 JOURS)</div>
-        <div class="decision-desc">Arsenal réel : Blindés : <b>${G.fadh.blindes}</b> | Chars : <b>${G.fadh.chars}</b> | Hélicos : <b>${G.fadh.helicopt}</b> | Avions : <b>${G.fadh.avions||0}</b> | Patrouilleurs : <b>${G.fadh.patrouilleurs||1}</b> | Munitions : <b>${G.fadh.munitions}%</b></div>
-        <table class="mini-tbl">
-          <tr><td>• Infanterie / Terre (${G.fadh.infanterie}) — 0.008 Mds/u :</td><td style="text-align:right;"><input type="number" id="in-fa-inf" min="0" value="0" style="width:60px;" oninput="majCalcDef('fadh')"></td></tr>
-          <tr><td>• Génie Militaire (${G.fadh.genie}) — 0.010 Mds/u :</td><td style="text-align:right;"><input type="number" id="in-fa-gen" min="0" value="0" style="width:60px;" oninput="majCalcDef('fadh')"></td></tr>
-          <tr><td>• Corps Médical (${G.fadh.medical}) — 0.012 Mds/u :</td><td style="text-align:right;"><input type="number" id="in-fa-med" min="0" value="0" style="width:60px;" oninput="majCalcDef('fadh')"></td></tr>
-          <tr><td>• Aviation (${G.fadh.aviation}) & Marine (${G.fadh.marine}) :</td><td style="text-align:right;">Av: <input type="number" id="in-fa-avi" min="0" value="0" style="width:42px;" oninput="majCalcDef('fadh')"> Mar: <input type="number" id="in-fa-mar" min="0" value="0" style="width:42px;" oninput="majCalcDef('fadh')"></td></tr>
-          <tr><td>• Civils Admin (${G.fadh.civils||80}) — 0.005 Mds/u :</td><td style="text-align:right;"><input type="number" id="in-fa-civ" min="0" value="0" style="width:60px;" oninput="majCalcDef('fadh')"></td></tr>
-        </table>
-        <div style="text-align:center; color:#fbbf24; font-size:0.85em;">Coût : <b id="live-fa-cout">0.00</b> Milliards HTG (Délai : 90 jours)</div>
-        <button class="btn-vert" onclick="validerDef('fadh')">🎓 LANCER LE RECRUTEMENT (90 JOURS)</button>
-      </div>
-
-      <div class="decision-card"><div class="decision-titre" style="color:#60a5fa;">📍 2. DÉPLOIEMENT FAd'H (DÉLAI : 2 À 6 JOURS)</div>
-        <div class="decision-desc">En réserve : <b>${baseFadh}</b> | Déployés : <b>${depFadh}</b> (Logistique : 0.2 Milliards HTG)</div>
-        <select id="in-dep-fa-zone" style="width:100%; background:#1e293b; color:#fff; border:1px solid #475569; padding:5px; margin:5px 0;">${deptsOptions}</select>
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
-          <span>Soldats à déplacer (Max ${baseFadh}) :</span>
-          <input type="number" id="in-dep-fa-qte" min="0" max="${baseFadh}" value="0" style="width:80px;">
-        </div>
-        <button class="btn-vert" onclick="deployerUnite('fadh')">🚛 ORDONNER LE DÉPLACEMENT (0.2 Mds HTG)</button>
-        <div class="decision-titre" style="color:#fbbf24; margin-top:10px;">🎖 3. COMMANDE D'ARSENAL (LIVRAISON : 35 JOURS)</div>
-        <table class="mini-tbl">
-          <tr><td>🚙 Blindés (1.2 Mds/u) :</td><td><input type="number" id="in-fa-bl" min="0" value="0" oninput="majCalcDef('fadh_mat')"></td><td>🛡 Chars (4.5 Mds/u) :</td><td><input type="number" id="in-fa-ch" min="0" value="0" oninput="majCalcDef('fadh_mat')"></td></tr>
-          <tr><td>🚁 Hélicos (3.8 Mds/u) :</td><td><input type="number" id="in-fa-he" min="0" value="0" oninput="majCalcDef('fadh_mat')"></td><td>🚢 Patrouil. (4.0 Mds/u) :</td><td><input type="number" id="in-fa-pat" min="0" value="0" oninput="majCalcDef('fadh_mat')"></td></tr>
-          <tr><td>✈ Avions (6.5 Mds/u) :</td><td><input type="number" id="in-fa-avm" min="0" value="0" oninput="majCalcDef('fadh_mat')"></td><td>📦 Munitions +20% (1.5M) :</td><td><input type="number" id="in-fa-mun" min="0" value="0" oninput="majCalcDef('fadh_mat')"></td></tr>
-        </table>
-        <div style="text-align:center; color:#fbbf24; font-size:0.85em;">Coût : <b id="live-famat-cout">0.00</b> Milliards HTG (Livraison : 35j)</div>
-        <button class="btn-vert" onclick="validerDef('fadh_mat')">🚢 COMMANDER L'ARSENAL</button>
-      </div>
-    </div>
-    <div class="decision-card"><div class="decision-titre" style="color:#f43f5e;">🏗 4. BASES MILITAIRES, ACADÉMIE & CASERNES FAd'H (CHANTIERS MTPTC)</div>
-      <table class="mini-tbl">${lignesBases}</table>
-    </div>`;
-  }
-  else if (sousOngletDef === 'pnh') {
-    const lignesBatPnh = (G.pnh.batiments_liste || []).map(b => `<tr>
-      <td><small style="color:#60a5fa;">📍 ${b.dept}</small><br><b>${b.nom}</b></td>
-      <td style="text-align:right;"><b>${b.hommes}</b> / ${b.cap} pl.<br><button style="padding:2px 6px; font-size:0.75em;" onclick="agrandirBatiment('pnh','${b.id}')">+150 pl (1.5 Mds MTPTC | ${calculerDureeChantier(35,150)}j)</button></td>
-    </tr>`).join('');
-
-    const lignesPrisonsPnh = (G.pnh.prisons_liste || []).map(p => `<tr>
-      <td><small style="color:#f43f5e;">📍 ${p.dept}</small><br><b>${p.nom}</b> (État : ${p.etat}%)</td>
-      <td style="text-align:right;"><b style="color:${p.detenus > p.cap ? '#ef4444' : '#10b981'};">${p.detenus}</b> / <b>${p.cap}</b> pl.<br>
-      <button style="padding:2px 6px; font-size:0.75em;" onclick="construireExtensionMtptc('prison','${p.id}')">+400 pl. (1.8 Mds MTPTC | ${calculerDureeChantier(35,180)}j)</button></td>
-    </tr>`).join('');
-
-    html += `<div class="ligne-decisions">
-      <div class="decision-card"><div class="decision-titre" style="color:#60a5fa;">🚓 1. DIRECTION GÉNÉRALE PNH (ACADÉMIE : 120 JOURS)</div>
-        <div class="decision-desc">Matériel réel : Blindés : <b>${G.pnh.blindes}</b> | Pick-ups : <b>${G.pnh.pickups}</b> | Drones : <b>${G.pnh.drones}</b> | Hélicos : <b>${G.pnh.helicopt||0}</b> | Vedettes : <b>${G.pnh.vedettes||3}</b> | Munitions : <b>${G.pnh.munitions||45}%</b></div>
-        <table class="mini-tbl">
-          <tr><td>• Police Régulière (${G.pnh.reguliers}) — 0.007 Mds/u :</td><td style="text-align:right;"><input type="number" id="in-pn-reg" min="0" value="0" style="width:60px;" oninput="majCalcDef('pnh')"></td></tr>
-          <tr><td>• SWAT / UTAG / BOID (${G.pnh.elite}) — 0.011 Mds/u :</td><td style="text-align:right;"><input type="number" id="in-pn-swa" min="0" value="0" style="width:60px;" oninput="majCalcDef('pnh')"></td></tr>
-          <tr><td>• PoliFront (${G.pnh.polifront}) — 0.008 Mds/u :</td><td style="text-align:right;"><input type="number" id="in-pn-fro" min="0" value="0" style="width:60px;" oninput="majCalcDef('pnh')"></td></tr>
-          <tr><td>• Garde-Côtes (${G.pnh.gardecotes}) — 0.009 Mds/u :</td><td style="text-align:right;"><input type="number" id="in-pn-gar" min="0" value="0" style="width:60px;" oninput="majCalcDef('pnh')"></td></tr>
-          <tr><td>• Civils Admin (${G.pnh.civils||980}) — 0.005 Mds/u :</td><td style="text-align:right;"><input type="number" id="in-pn-civ" min="0" value="0" style="width:60px;" oninput="majCalcDef('pnh')"></td></tr>
-        </table>
-        <div style="text-align:center; color:#fbbf24; font-size:0.85em;">Coût : <b id="live-pn-cout">0.00</b> Milliards HTG (Académie : 120 jours)</div>
-        <button class="btn-vert" onclick="validerDef('pnh')">🎓 LANCER PROMOTION ACADÉMIE PNH (120J)</button>
-      </div>
-
-      <div class="decision-card"><div class="decision-titre" style="color:#60a5fa;">📍 2. DÉPLOIEMENT PNH (DÉLAI : 2 À 6 JOURS)</div>
-        <div class="decision-desc">En caserne : <b>${basePnh}</b> | Déployés : <b>${depPnh}</b> (Logistique : 0.2 Milliards HTG)</div>
-        <select id="in-dep-pn-zone" style="width:100%; background:#1e293b; color:#fff; border:1px solid #475569; padding:5px; margin:5px 0;">${deptsOptions}</select>
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
-          <span>Policiers à déplacer (Max ${basePnh}) :</span>
-          <input type="number" id="in-dep-pn-qte" min="0" max="${basePnh}" value="0" style="width:80px;">
-        </div>
-        <button class="btn-vert" onclick="deployerUnite('pnh')">🚛 ORDONNER LE DÉPLACEMENT (0.2 Mds HTG)</button>
-        <div class="decision-titre" style="color:#fbbf24; margin-top:10px;">🛡 3. ÉQUIPEMENTS PNH (LIVRAISON : 30 JOURS)</div>
-        <table class="mini-tbl">
-          <tr><td>🚙 Blindés (1.0 Mds/u) :</td><td><input type="number" id="in-pn-bl" min="0" value="0" oninput="majCalcDef('pnh_mat')"></td><td>🚓 Pick-ups (0.15 Mds/u) :</td><td><input type="number" id="in-pn-pi" min="0" value="0" oninput="majCalcDef('pnh_mat')"></td></tr>
-          <tr><td>🛸 Drones (0.20 Mds/u) :</td><td><input type="number" id="in-pn-dr" min="0" value="0" oninput="majCalcDef('pnh_mat')"></td><td>🚤 Vedettes (2.5 Mds/u) :</td><td><input type="number" id="in-pn-ved" min="0" value="0" oninput="majCalcDef('pnh_mat')"></td></tr>
-          <tr><td>🚁 Hélico (3.5 Mds/u) :</td><td><input type="number" id="in-pn-he" min="0" value="0" oninput="majCalcDef('pnh_mat')"></td><td>📦 Munitions +20% (1.2M) :</td><td><input type="number" id="in-pn-mun" min="0" value="0" oninput="majCalcDef('pnh_mat')"></td></tr>
-        </table>
-        <div style="text-align:center; color:#fbbf24; font-size:0.85em;">Coût : <b id="live-pnmat-cout">0.00</b> Milliards HTG (Livraison : 30j)</div>
-        <button class="btn-vert" onclick="validerDef('pnh_mat')">🚢 COMMANDER LES ÉQUIPEMENTS</button>
-      </div>
-    </div>
-    <div class="ligne-decisions">
-      <div class="decision-card"><div class="decision-titre" style="color:#f43f5e;">🏛 4A. ACADÉMIE PNH, DIRECTIONS & COMMISSARIATS (VIA MTPTC)</div>
-        <table class="mini-tbl">${lignesBatPnh}</table>
-      </div>
-      <div class="decision-card"><div class="decision-titre" style="color:#ef4444;">⛓ 4B. PRISONS CIVILES RÉELLES D'HAÏTI (CAPACITÉS & SURPOPULATION)</div>
-        <div class="decision-desc">Total carcéral national : <b>${G.pnh.detenus} détenus</b> / <b>${G.pnh.cap_prisons} places</b> — Agrandissez les centres via le MTPTC (180 ouvriers/chantier) :</div>
-        <table class="mini-tbl">${lignesPrisonsPnh}</table>
-      </div>
-    </div>`;
-  } else {
-    const journalOps = (q.journal_ops || []).slice(0, 8).map(j => `<div>• ${j}</div>`).join('');
-    html += `<div class="ligne-decisions">
-      <div class="decision-card"><div class="decision-titre" style="color:#ef4444;">⚔ PLANIFIER UNE OPÉRATION SUR N'IMPORTE QUEL TERRITOIRE</div>
-        <div class="decision-desc">Sélectionnez un département ou une île pour lancer une opération militaire/policière :</div>
-        <select id="in-op-zone" style="width:100%; background:#1e293b; color:#fff; border:1px solid #475569; padding:6px; margin:6px 0;">${deptsOptions}</select>
-        <button class="btn-vert" onclick="lancerOpOuverte('patrouille')">🚓 1. Patrouille & Sécurisation d'Axes (1.2 Mds HTG | Req: 200 hommes | +5% Ctrl)</button>
-        <button class="btn-vert" onclick="lancerOpOuverte('assaut')">🔥 2. Assaut Conjoint FAd'H + PNH (3.5 Mds HTG | Req: 800 hommes & 4 Blindés | +14% Ctrl)</button>
-        <button class="btn-or" style="width:100%; margin-top:5px;" onclick="lancerOpOuverte('douane')">⚓ 3. Opération PoliFront / Garde-Côtes (1.5 Mds HTG | +3% Ctrl & +Recettes Douanes)</button>
-        <button style="width:100%; margin-top:5px;" onclick="lancerOpOuverte('drone')">🛸 4. Frappe Ciblée par Drones SWAT (0.8 Mds HTG | Req: 2 Drones | -5 Tension)</button>
-      </div>
-      <div class="decision-card"><div class="decision-titre" style="color:#94a3b8;">📜 JOURNAL DES OPÉRATIONS MILITAIRES & POLICIÈRES</div>
-        <div class="log-box" style="max-height:220px;">${journalOps}</div>
-      </div>
-    </div>`;function transfererDetenus() {
-  const srcId = document.getElementById('in-pris-src')?.value;
-  const dstId = document.getElementById('in-pris-dst')?.value;
-  const qte = parseInt(document.getElementById('in-pris-qte')?.value) || 0;
-  if (!srcId || !dstId || srcId === dstId || qte <= 0) return msg("⚠ Choisissez deux prisons différentes et un nombre valide.", true);
-  const src = G.pnh.prisons_liste.find(x => x.id === srcId);
-  const dst = G.pnh.prisons_liste.find(x => x.id === dstId);
-  if (!src || !dst || src.detenus < qte) return msg("❌ Nombre de détenus insuffisant dans la prison d'origine.", true);
-  if ((G.gestion_min?.justice?.spe_qte || 0) < 2) return msg("❌ Fourgons cellulaires insuffisants au garage Justice.", true);
-
-  src.detenus -= qte;
-  dst.detenus += qte;
-  G.tension = Math.max(0, G.tension - 2);
-  enregistrerFlux('sortie', `Transfert carcéral : ${qte} détenus (${src.nom} ➡ ${dst.nom})`, 0.1);
-  msg(`⛓ <b>TRANSFERT CARCÉRAL RÉUSSI :</b> <b>${qte}</b> détenus transférés de <b>${src.nom}</b> vers <b>${dst.nom}</b> (-2 Tension).`);
-  actualiser();
-}
-
-function detacherPersonnelSecurite() {
-  const corps = document.getElementById('in-det-corps')?.value;
-  const cible = document.getElementById('in-det-cible')?.value;
-  const qte = parseInt(document.getElementById('in-det-qte')?.value) || 0;
-  if (!corps || !cible || qte <= 0) return msg("⚠ Choisissez un corps, une destination et un effectif.", true);
-
-  if (cible.startsWith('min_')) {
-    const minKey = cible.replace('min_', '');
-    if (!G.detachements_min[minKey]) return;
-    G.detachements_min[minKey][corps] += qte;
-    G.controle = Math.min(100, G.controle + 1);
-    msg(`🛡 <b>DÉTACHEMENT MINISTÉRIEL :</b> +<b>${qte}</b> agents ${corps.toUpperCase()} détachés à la sécurité du ministère <b>${minKey.toUpperCase()}</b> (+1% Contrôle).`);
-  } else if (corps === 'fadh') {
-    const base = G.fadh.bases_liste.find(x => x.id === cible);
-    if (!base || base.hommes + qte > base.cap) return msg(`❌ Capacité de la base atteinte (${base ? base.hommes + '/' + base.cap : ''}). Agrandissez-la via MTPTC !`, true);
-    base.hommes += qte;
-    msg(`🪖 <b>AFFECTATION BASE FAd'H :</b> +<b>${qte}</b> militaires affectés à <b>${base.nom}</b> (${base.hommes}/${base.cap}).`);
-  } else {
-    const bat = G.pnh.batiments_liste.find(x => x.id === cible);
-    if (!bat || bat.hommes + qte > bat.cap) return msg(`❌ Capacité du commissariat atteinte (${bat ? bat.hommes + '/' + bat.cap : ''}). Agrandissez-le via MTPTC !`, true);
-    bat.hommes += qte;
-    msg(`🚓 <b>AFFECTATION PNH :</b> +<b>${qte}</b> policiers affectés à <b>${bat.nom}</b> (${bat.hommes}/${bat.cap}).`);
-  }
-  actualiser();
-}
-
-function commanderStadeMtptc(idStade = null) {
-  if (idStade) {
-    const st = G.sports.stades_liste.find(x => x.id === idStade);
-    if (!st || G.caisses.travaux < st.cout) return msg(`❌ Caisse MTPTC insuffisante (${st ? st.cout : 0} Mds HTG requis).`, true);
-    const d = calculerDureeChantier(45, st.ouvriers);
-    G.caisses.travaux = Math.round((G.caisses.travaux - st.cout)*10)/10;
-    enregistrerFlux('sortie', `Rénovation MTPTC : ${st.nom}`, st.cout);
-    G.files_ministeres.travaux.push({
-      libelle: `Rénovation ${st.nom} (${st.ouvriers} ouvr.)`, jours: d,
-      appliquer: () => { st.etat = 100; st.cap += 3000; G.sports.cap_centres += 150; G.nb_chantiers_tp++; G.legitimite = Math.min(100, G.legitimite + 4); }
-    });
-    msg(`🏟 Chantier envoyé au <b>MTPTC</b> : Rénovation de <b>${st.nom}</b> (${st.ouvriers} ouvriers | Durée dynamique : <b>${d} jours</b>).`);
-  } else {
-    const code = document.getElementById('in-stade-zone')?.value;
-    if (!code || G.caisses.travaux < 2.5) return msg("❌ Caisse MTPTC insuffisante (2.5 Milliards HTG requis).", true);
-    const d = calculerDureeChantier(55, 280);
-    G.caisses.travaux = Math.round((G.caisses.travaux - 2.5)*10)/10;
-    enregistrerFlux('sortie', `Construction Stade Régional (${DEPTS_INFO[code].nom})`, 2.5);
-    G.files_ministeres.travaux.push({
-      libelle: `Nouveau Stade (${DEPTS_INFO[code].nom})`, jours: d,
-      appliquer: () => {
-        G.sports.stades_liste.push({ id: 'st_' + Date.now(), dept: DEPTS_INFO[code].nom, nom: `Stade & Académie de ${DEPTS_INFO[code].nom.split('(')[0].trim()}`, cap: 8000, etat: 100, cout: 2.5, ouvriers: 280 });
-        G.sports.cap_centres += 200; G.nb_chantiers_tp++; G.legitimite = Math.min(100, G.legitimite + 5); G.tension = Math.max(0, G.tension - 4);
-      }
-    });
-    msg(`🏟 Nouveau Stade commandé au <b>MTPTC</b> pour <b>${DEPTS_INFO[code].nom}</b> (280 ouvriers | Durée : <b>${d} jours</b>).`);
-  }
-  actualiser();
-}
-  }
-    if (sousOngletDef === 'op') {
-    const optsPris = (G.pnh.prisons_liste || []).map(p => `<option value="${p.id}">${p.nom} (${p.detenus}/${p.cap} pl.)</option>`).join('');
-    const optsBases = (G.fadh.bases_liste || []).map(b => `<option value="${b.id}">🪖 Base FAd'H : ${b.nom} (${b.hommes}/${b.cap})</option>`).join('');
-    const optsComm = (G.pnh.batiments_liste || []).map(b => `<option value="${b.id}">🚓 PNH : ${b.nom} (${b.hommes}/${b.cap})</option>`).join('');
-    const optsMin = ['finances','travaux','agriculture','education','social','diplomatie','justice'].map(m => `<option value="min_${m}">🏛 Sécurité Ministère : ${m.toUpperCase()} (${G.detachements_min[m].fadh} FAd'H / ${G.detachements_min[m].pnh} PNH)</option>`).join('');
-
-    html += `<div class="ligne-decisions">
-      <div class="decision-card"><div class="decision-titre" style="color:#f43f5e;">⛓ TRANSFERT DE DÉTENUS ENTRE PRISONS (DAP / FOURGONS JUSTICE)</div>
-        <div class="decision-desc">Déchargez les prisons surpeuplées (Fourgons Justice dispo : <b>${G.gestion_min?.justice?.spe_qte || 0}</b>) :</div>
-        <select id="in-pris-src" style="width:100%;background:#1e293b;color:#fff;border:1px solid #475569;padding:5px;margin-bottom:5px;">${optsPris}</select>
-        <select id="in-pris-dst" style="width:100%;background:#1e293b;color:#fff;border:1px solid #475569;padding:5px;margin-bottom:5px;">${optsPris}</select>
-        <div style="display:flex;gap:6px;"><input type="number" id="in-pris-qte" min="20" step="20" value="100" style="width:80px;"><button class="btn-vert" style="margin:0;" onclick="transfererDetenus()">🚛 Transférer les détenus</button></div>
-      </div>
-      <div class="decision-card"><div class="decision-titre" style="color:#60a5fa;">🛡 AFFECTATION & DÉTACHEMENT VERS BASES, COMMISSARIATS OU MINISTÈRES</div>
-        <div style="display:flex;gap:6px;margin-bottom:5px;">
-          <select id="in-det-corps" style="background:#1e293b;color:#fff;border:1px solid #475569;padding:5px;"><option value="fadh">🪖 FAd'H</option><option value="pnh">🚓 PNH</option></select>
-          <input type="number" id="in-det-qte" min="10" step="10" value="50" style="width:80px;">
-        </div>
-        <select id="in-det-cible" style="width:100%;background:#1e293b;color:#fff;border:1px solid #475569;padding:5px;margin-bottom:6px;">${optsBases}${optsComm}${optsMin}</select>
-        <button class="btn-vert" onclick="detacherPersonnelSecurite()">✅ AFFECTER / DÉTACHER L'ESCOUADE</button>
-      </div>
-    </div>`;
-  }
-  return html;
-}
-
 function couleurCtrl(ctrl) {
   if (ctrl < 35) return "#991b1b";
   if (ctrl < 60) return "#b45309";
@@ -988,85 +758,325 @@ function renderTerritoire() {
   </div>
   <div class="decision-card"><div class="decision-titre" style="color:#94a3b8; font-size:0.9em;">📜 ARCHIVES DU PALAIS (JOURNAL HISTORIQUE)</div><div class="log-box">${logsHtml}</div></div>`;
 }
-function ameliorerEntiteMin(min, id) {
-  const ent = (G.entites_min?.[min] || []).find(x => x.id === id);
-  if (!ent) return;
-  const caisseCible = ['travaux', 'education', 'social'].includes(min) ? 'travaux' : min;
-  if (G.caisses[caisseCible] < ent.cout) return msg(`❌ Caisse ${caisseCible.toUpperCase()} insuffisante (${ent.cout} Milliards HTG requis).`, true);
+function renderDefense() {
+  const totFadh = G.fadh.infanterie + G.fadh.genie + G.fadh.medical + G.fadh.aviation + G.fadh.marine + (G.fadh.civils || 0);
+  const depFadh = Object.values(G.fadh.dep).reduce((a, b) => a + b, 0);
+  const baseFadh = Math.max(0, totFadh - depFadh);
 
-  G.caisses[caisseCible] = Math.round((G.caisses[caisseCible] - ent.cout) * 10) / 10;
-  enregistrerFlux('sortie', `Modernisation : ${ent.nom}`, ent.cout);
+  const totPnh = G.pnh.reguliers + G.pnh.elite + G.pnh.polifront + G.pnh.gardecotes + (G.pnh.civils || 0);
+  const depPnh = Object.values(G.pnh.dep).reduce((a, b) => a + b, 0);
+  const basePnh = Math.max(0, totPnh - depPnh);
 
-  G.files_ministeres[min].push({
-    libelle: `Réhabilitation ${ent.nom}`, jours: 30,
-    appliquer: () => {
-      ent.etat = Math.min(100, ent.etat + 25);
-      if (min === 'travaux') { G.nb_chantiers_tp++; G.taux_chomage = Math.max(0, Math.round((G.taux_chomage - 0.5)*10)/10); G.taux_travail += 0.5; }
-      if (min === 'agriculture') { G.agr.autosuffisance = Math.min(100, G.agr.autosuffisance + 4); G.agr.insecurite_alim = Math.max(0, Math.round((G.agr.insecurite_alim - 0.2)*100)/100); }
-      if (min === 'education') { G.edu.scol = Math.min(100, G.edu.scol + 2); G.legitimite += 3; }
-      if (min === 'social') { G.soc.couverture = Math.min(100, G.soc.couverture + 4); G.soc.lits += 150; G.legitimite += 4; }
-      if (min === 'diplomatie') { G.soutien_int = Math.min(100, G.soutien_int + 5); G.tresorerie = Math.round((G.tresorerie + 1.5)*10)/10; }
-      if (min === 'justice') { G.jus.etat_droit = Math.min(100, G.jus.etat_droit + 6); G.controle = Math.min(100, G.controle + 2); }
-    }
-  });
-  msg(`🏗 Chantier/Réforme lancé sur <b>${ent.nom}</b> (-${ent.cout} Milliards HTG | Achèvement dans <b>30 jours</b>).`);
-  actualiser();
+  const deptsOptions = Object.keys(DEPTS_INFO).map(c => `<option value="${c}">${DEPTS_INFO[c].nom} (Ctrl: ${DEPTS_INFO[c].ctrl}%)</option>`).join('');
+  const q = G.files_attente_def || { recrutements: [], livraisons: [], deploiements: [], journal_ops: [] };
+
+  const enCoursHtml = [
+    ...q.recrutements.map(r => `<span style="color:#10b981;">🎓 ${r.libelle} (${r.jours}j)</span>`),
+    ...q.livraisons.map(l => `<span style="color:#fbbf24;">🚢 ${l.libelle} (${l.jours}j)</span>`),
+    ...q.deploiements.map(d => `<span style="color:#38bdf8;">🚛 +${d.qte} ${d.corps.toUpperCase()} ➡ ${DEPTS_INFO[d.code].nom} (${d.jours}j)</span>`)
+  ].join(' | ') || "Aucun mouvement en transit";
+
+  let html = `<div class="rapport-box" style="border-left-color:#3b82f6;">
+    <div><strong>🛡 DÉFENSE & SÉCURITÉ NATIONALE</strong> — Caisse Défense : <b style="color:#10b981;">${G.caisses.defense.toFixed(1)} Milliards HTG</b> | Caisse MTPTC : <b style="color:#fbbf24;">${G.caisses.travaux.toFixed(1)} Milliards HTG</b> | Contrôle : <b>${G.controle}%</b></div>
+    <div style="font-size:0.82em; margin-top:5px; color:#cbd5e1;">⏱ <b>En cours (Temps réel) :</b> ${enCoursHtml}</div>
+  </div>
+  <div class="sous-onglets">
+    <button class="${sousOngletDef==='fadh'?'actif':''}" onclick="sousOngletDef='fadh';actualiser()">🪖 FORCE ARMÉE D'HAÏTI (FAd'H — ${totFadh})</button>
+    <button class="${sousOngletDef==='pnh'?'actif':''}" onclick="sousOngletDef='pnh';actualiser()">🚓 POLICE NATIONALE D'HAÏTI (PNH — ${totPnh})</button>
+    <button class="${sousOngletDef==='op'?'actif':''}" onclick="sousOngletDef='op';actualiser()">⚔ OPÉRATIONS, PRISONS & DÉTACHEMENTS</button>
+  </div>`;
+
+  if (sousOngletDef === 'fadh') {
+    const lignesBases = (G.fadh.bases_liste || []).map(b => `<tr>
+      <td><small style="color:#60a5fa;">📍 ${b.dept}</small><br><b>${b.nom}</b></td>
+      <td style="text-align:right;"><b>${b.hommes}</b> / ${b.cap} pl.<br><button style="padding:2px 6px; font-size:0.75em;" onclick="agrandirBatiment('fadh','${b.id}')">+100 pl (1.2 Mds MTPTC | ${calculerDureeChantier(30,120)}j)</button></td>
+    </tr>`).join('');
+
+    html += `<div class="ligne-decisions">
+      <div class="decision-card"><div class="decision-titre" style="color:#d4af37;">⭐ 1. ÉTAT-MAJOR FAd'H (FORMATION : 90 JOURS)</div>
+        <div class="decision-desc">Arsenal réel : Blindés : <b>${G.fadh.blindes}</b> | Chars : <b>${G.fadh.chars}</b> | Hélicos : <b>${G.fadh.helicopt}</b> | Avions : <b>${G.fadh.avions||0}</b> | Patrouilleurs : <b>${G.fadh.patrouilleurs||1}</b> | Munitions : <b>${G.fadh.munitions}%</b></div>
+        <table class="mini-tbl">
+          <tr><td>• Infanterie / Terre (${G.fadh.infanterie}) — 0.008 Mds/u :</td><td style="text-align:right;"><input type="number" id="in-fa-inf" min="0" value="0" style="width:60px;" oninput="majCalcDef('fadh')"></td></tr>
+          <tr><td>• Génie Militaire (${G.fadh.genie}) — 0.010 Mds/u :</td><td style="text-align:right;"><input type="number" id="in-fa-gen" min="0" value="0" style="width:60px;" oninput="majCalcDef('fadh')"></td></tr>
+          <tr><td>• Corps Médical (${G.fadh.medical}) — 0.012 Mds/u :</td><td style="text-align:right;"><input type="number" id="in-fa-med" min="0" value="0" style="width:60px;" oninput="majCalcDef('fadh')"></td></tr>
+          <tr><td>• Aviation (${G.fadh.aviation}) & Marine (${G.fadh.marine}) :</td><td style="text-align:right;">Av: <input type="number" id="in-fa-avi" min="0" value="0" style="width:42px;" oninput="majCalcDef('fadh')"> Mar: <input type="number" id="in-fa-mar" min="0" value="0" style="width:42px;" oninput="majCalcDef('fadh')"></td></tr>
+          <tr><td>• Civils Admin (${G.fadh.civils||80}) — 0.005 Mds/u :</td><td style="text-align:right;"><input type="number" id="in-fa-civ" min="0" value="0" style="width:60px;" oninput="majCalcDef('fadh')"></td></tr>
+        </table>
+        <div style="text-align:center; color:#fbbf24; font-size:0.85em;">Coût : <b id="live-fa-cout">0.00</b> Milliards HTG (Délai : 90 jours)</div>
+        <button class="btn-vert" onclick="validerDef('fadh')">🎓 LANCER LE RECRUTEMENT (90 JOURS)</button>
+      </div>
+
+      <div class="decision-card"><div class="decision-titre" style="color:#60a5fa;">📍 2. DÉPLOIEMENT FAd'H (DÉLAI : 2 À 6 JOURS)</div>
+        <div class="decision-desc">En réserve : <b>${baseFadh}</b> | Déployés : <b>${depFadh}</b> (Logistique : 0.2 Milliards HTG)</div>
+        <select id="in-dep-fa-zone" style="width:100%; background:#1e293b; color:#fff; border:1px solid #475569; padding:5px; margin:5px 0;">${deptsOptions}</select>
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+          <span>Soldats à déplacer (Max ${baseFadh}) :</span>
+          <input type="number" id="in-dep-fa-qte" min="0" max="${baseFadh}" value="0" style="width:80px;">
+        </div>
+        <button class="btn-vert" onclick="deployerUnite('fadh')">🚛 ORDONNER LE DÉPLACEMENT (0.2 Mds HTG)</button>
+        <div class="decision-titre" style="color:#fbbf24; margin-top:10px;">🎖 3. COMMANDE D'ARSENAL (LIVRAISON : 35 JOURS)</div>
+        <table class="mini-tbl">
+          <tr><td>🚙 Blindés (1.2 Mds/u) :</td><td><input type="number" id="in-fa-bl" min="0" value="0" oninput="majCalcDef('fadh_mat')"></td><td>🛡 Chars (4.5 Mds/u) :</td><td><input type="number" id="in-fa-ch" min="0" value="0" oninput="majCalcDef('fadh_mat')"></td></tr>
+          <tr><td>🚁 Hélicos (3.8 Mds/u) :</td><td><input type="number" id="in-fa-he" min="0" value="0" oninput="majCalcDef('fadh_mat')"></td><td>🚢 Patrouil. (4.0 Mds/u) :</td><td><input type="number" id="in-fa-pat" min="0" value="0" oninput="majCalcDef('fadh_mat')"></td></tr>
+          <tr><td>✈ Avions (6.5 Mds/u) :</td><td><input type="number" id="in-fa-avm" min="0" value="0" oninput="majCalcDef('fadh_mat')"></td><td>📦 Munitions +20% (1.5M) :</td><td><input type="number" id="in-fa-mun" min="0" value="0" oninput="majCalcDef('fadh_mat')"></td></tr>
+        </table>
+        <div style="text-align:center; color:#fbbf24; font-size:0.85em;">Coût : <b id="live-famat-cout">0.00</b> Milliards HTG (Livraison : 35j)</div>
+        <button class="btn-vert" onclick="validerDef('fadh_mat')">🚢 COMMANDER L'ARSENAL</button>
+      </div>
+    </div>
+    <div class="decision-card"><div class="decision-titre" style="color:#f43f5e;">🏗 4. BASES MILITAIRES, ACADÉMIE & CASERNES FAd'H (CHANTIERS MTPTC)</div>
+      <table class="mini-tbl">${lignesBases}</table>
+    </div>`;
+  }
+  else if (sousOngletDef === 'pnh') {
+    const lignesBatPnh = (G.pnh.batiments_liste || []).map(b => `<tr>
+      <td><small style="color:#60a5fa;">📍 ${b.dept}</small><br><b>${b.nom}</b></td>
+      <td style="text-align:right;"><b>${b.hommes}</b> / ${b.cap} pl.<br><button style="padding:2px 6px; font-size:0.75em;" onclick="agrandirBatiment('pnh','${b.id}')">+150 pl (1.5 Mds MTPTC | ${calculerDureeChantier(35,150)}j)</button></td>
+    </tr>`).join('');
+
+    const lignesPrisonsPnh = (G.pnh.prisons_liste || []).map(p => `<tr>
+      <td><small style="color:#f43f5e;">📍 ${p.dept}</small><br><b>${p.nom}</b> (État : ${p.etat}%)</td>
+      <td style="text-align:right;"><b style="color:${p.detenus > p.cap ? '#ef4444' : '#10b981'};">${p.detenus}</b> / <b>${p.cap}</b> pl.<br>
+      <button style="padding:2px 6px; font-size:0.75em;" onclick="construireExtensionMtptc('prison','${p.id}')">+400 pl. (1.8 Mds MTPTC | ${calculerDureeChantier(35,180)}j)</button></td>
+    </tr>`).join('');
+
+    html += `<div class="ligne-decisions">
+      <div class="decision-card"><div class="decision-titre" style="color:#60a5fa;">🚓 1. DIRECTION GÉNÉRALE PNH (ACADÉMIE : 120 JOURS)</div>
+        <div class="decision-desc">Matériel réel : Blindés : <b>${G.pnh.blindes}</b> | Pick-ups : <b>${G.pnh.pickups}</b> | Drones : <b>${G.pnh.drones}</b> | Hélicos : <b>${G.pnh.helicopt||0}</b> | Vedettes : <b>${G.pnh.vedettes||3}</b> | Munitions : <b>${G.pnh.munitions||45}%</b></div>
+        <table class="mini-tbl">
+          <tr><td>• Police Régulière (${G.pnh.reguliers}) — 0.007 Mds/u :</td><td style="text-align:right;"><input type="number" id="in-pn-reg" min="0" value="0" style="width:60px;" oninput="majCalcDef('pnh')"></td></tr>
+          <tr><td>• SWAT / UTAG / BOID (${G.pnh.elite}) — 0.011 Mds/u :</td><td style="text-align:right;"><input type="number" id="in-pn-swa" min="0" value="0" style="width:60px;" oninput="majCalcDef('pnh')"></td></tr>
+          <tr><td>• PoliFront (${G.pnh.polifront}) — 0.008 Mds/u :</td><td style="text-align:right;"><input type="number" id="in-pn-fro" min="0" value="0" style="width:60px;" oninput="majCalcDef('pnh')"></td></tr>
+          <tr><td>• Garde-Côtes (${G.pnh.gardecotes}) — 0.009 Mds/u :</td><td style="text-align:right;"><input type="number" id="in-pn-gar" min="0" value="0" style="width:60px;" oninput="majCalcDef('pnh')"></td></tr>
+          <tr><td>• Civils Admin (${G.pnh.civils||980}) — 0.005 Mds/u :</td><td style="text-align:right;"><input type="number" id="in-pn-civ" min="0" value="0" style="width:60px;" oninput="majCalcDef('pnh')"></td></tr>
+        </table>
+        <div style="text-align:center; color:#fbbf24; font-size:0.85em;">Coût : <b id="live-pn-cout">0.00</b> Milliards HTG (Académie : 120 jours)</div>
+        <button class="btn-vert" onclick="validerDef('pnh')">🎓 LANCER PROMOTION ACADÉMIE PNH (120J)</button>
+      </div>
+
+      <div class="decision-card"><div class="decision-titre" style="color:#60a5fa;">📍 2. DÉPLOIEMENT PNH (DÉLAI : 2 À 6 JOURS)</div>
+        <div class="decision-desc">En caserne : <b>${basePnh}</b> | Déployés : <b>${depPnh}</b> (Logistique : 0.2 Milliards HTG)</div>
+        <select id="in-dep-pn-zone" style="width:100%; background:#1e293b; color:#fff; border:1px solid #475569; padding:5px; margin:5px 0;">${deptsOptions}</select>
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+          <span>Policiers à déplacer (Max ${basePnh}) :</span>
+          <input type="number" id="in-dep-pn-qte" min="0" max="${basePnh}" value="0" style="width:80px;">
+        </div>
+        <button class="btn-vert" onclick="deployerUnite('pnh')">🚛 ORDONNER LE DÉPLACEMENT (0.2 Mds HTG)</button>
+        <div class="decision-titre" style="color:#fbbf24; margin-top:10px;">🛡 3. ÉQUIPEMENTS PNH (LIVRAISON : 30 JOURS)</div>
+        <table class="mini-tbl">
+          <tr><td>🚙 Blindés (1.0 Mds/u) :</td><td><input type="number" id="in-pn-bl" min="0" value="0" oninput="majCalcDef('pnh_mat')"></td><td>🚓 Pick-ups (0.15 Mds/u) :</td><td><input type="number" id="in-pn-pi" min="0" value="0" oninput="majCalcDef('pnh_mat')"></td></tr>
+          <tr><td>🛸 Drones (0.20 Mds/u) :</td><td><input type="number" id="in-pn-dr" min="0" value="0" oninput="majCalcDef('pnh_mat')"></td><td>🚤 Vedettes (2.5 Mds/u) :</td><td><input type="number" id="in-pn-ved" min="0" value="0" oninput="majCalcDef('pnh_mat')"></td></tr>
+          <tr><td>🚁 Hélico (3.5 Mds/u) :</td><td><input type="number" id="in-pn-he" min="0" value="0" oninput="majCalcDef('pnh_mat')"></td><td>📦 Munitions +20% (1.2M) :</td><td><input type="number" id="in-pn-mun" min="0" value="0" oninput="majCalcDef('pnh_mat')"></td></tr>
+        </table>
+        <div style="text-align:center; color:#fbbf24; font-size:0.85em;">Coût : <b id="live-pnmat-cout">0.00</b> Milliards HTG (Livraison : 30j)</div>
+        <button class="btn-vert" onclick="validerDef('pnh_mat')">🚢 COMMANDER LES ÉQUIPEMENTS</button>
+      </div>
+    </div>
+    <div class="ligne-decisions">
+      <div class="decision-card"><div class="decision-titre" style="color:#f43f5e;">🏛 4A. ACADÉMIE PNH, DIRECTIONS & COMMISSARIATS (VIA MTPTC)</div>
+        <table class="mini-tbl">${lignesBatPnh}</table>
+      </div>
+      <div class="decision-card"><div class="decision-titre" style="color:#ef4444;">⛓ 4B. PRISONS CIVILES RÉELLES D'HAÏTI (CAPACITÉS & SURPOPULATION)</div>
+        <div class="decision-desc">Total carcéral national : <b>${G.pnh.detenus} détenus</b> / <b>${G.pnh.cap_prisons} places</b> — Agrandissez les centres via le MTPTC (180 ouvriers/chantier) :</div>
+        <table class="mini-tbl">${lignesPrisonsPnh}</table>
+      </div>
+    </div>`;
+  }
+  else {
+    const journalOps = (q.journal_ops || []).slice(0, 8).map(j => `<div>• ${j}</div>`).join('');
+    const optsPris = (G.pnh.prisons_liste || []).map(p => `<option value="${p.id}">${p.nom} (${p.detenus}/${p.cap} pl.)</option>`).join('');
+    const optsBases = (G.fadh.bases_liste || []).map(b => `<option value="${b.id}">🪖 Base FAd'H : ${b.nom} (${b.hommes}/${b.cap})</option>`).join('');
+    const optsComm = (G.pnh.batiments_liste || []).map(b => `<option value="${b.id}">🚓 PNH : ${b.nom} (${b.hommes}/${b.cap})</option>`).join('');
+    const optsMin = ['finances','travaux','agriculture','education','social','diplomatie','justice'].map(m => `<option value="min_${m}">🏛 Sécurité Ministère : ${m.toUpperCase()} (${G.detachements_min[m].fadh} FAd'H / ${G.detachements_min[m].pnh} PNH)</option>`).join('');
+
+    html += `<div class="ligne-decisions">
+      <div class="decision-card"><div class="decision-titre" style="color:#ef4444;">⚔ PLANIFIER UNE OPÉRATION SUR N'IMPORTE QUEL TERRITOIRE</div>
+        <div class="decision-desc">Sélectionnez un département ou une île pour lancer une opération militaire/policière :</div>
+        <select id="in-op-zone" style="width:100%; background:#1e293b; color:#fff; border:1px solid #475569; padding:6px; margin:6px 0;">${deptsOptions}</select>
+        <button class="btn-vert" onclick="lancerOpOuverte('patrouille')">🚓 1. Patrouille & Sécurisation d'Axes (1.2 Mds HTG | Req: 200 hommes | +5% Ctrl)</button>
+        <button class="btn-vert" onclick="lancerOpOuverte('assaut')">🔥 2. Assaut Conjoint FAd'H + PNH (3.5 Mds HTG | Req: 800 hommes & 4 Blindés | +14% Ctrl)</button>
+        <button class="btn-or" style="width:100%; margin-top:5px;" onclick="lancerOpOuverte('douane')">⚓ 3. Opération PoliFront / Garde-Côtes (1.5 Mds HTG | +3% Ctrl & +Recettes Douanes)</button>
+        <button style="width:100%; margin-top:5px;" onclick="lancerOpOuverte('drone')">🛸 4. Frappe Ciblée par Drones SWAT (0.8 Mds HTG | Req: 2 Drones | -5 Tension)</button>
+      </div>
+      <div class="decision-card"><div class="decision-titre" style="color:#94a3b8;">📜 JOURNAL DES OPÉRATIONS MILITAIRES & POLICIÈRES</div>
+        <div class="log-box" style="max-height:220px;">${journalOps}</div>
+      </div>
+    </div>
+    <div class="ligne-decisions">
+      <div class="decision-card"><div class="decision-titre" style="color:#f43f5e;">⛓ TRANSFERT DE DÉTENUS ENTRE PRISONS (DAP / FOURGONS JUSTICE)</div>
+        <div class="decision-desc">Déchargez les prisons surpeuplées (Fourgons Justice dispo : <b>${G.gestion_min?.justice?.spe_qte || 0}</b>) :</div>
+        <select id="in-pris-src" style="width:100%;background:#1e293b;color:#fff;border:1px solid #475569;padding:5px;margin-bottom:5px;">${optsPris}</select>
+        <select id="in-pris-dst" style="width:100%;background:#1e293b;color:#fff;border:1px solid #475569;padding:5px;margin-bottom:5px;">${optsPris}</select>
+        <div style="display:flex;gap:6px;"><input type="number" id="in-pris-qte" min="20" step="20" value="100" style="width:80px;"><button class="btn-vert" style="margin:0;" onclick="transfererDetenus()">🚛 Transférer les détenus</button></div>
+      </div>
+      <div class="decision-card"><div class="decision-titre" style="color:#60a5fa;">🛡 AFFECTATION & DÉTACHEMENT VERS BASES, COMMISSARIATS OU MINISTÈRES</div>
+        <div style="display:flex;gap:6px;margin-bottom:5px;">
+          <select id="in-det-corps" style="background:#1e293b;color:#fff;border:1px solid #475569;padding:5px;"><option value="fadh">🪖 FAd'H</option><option value="pnh">🚓 PNH</option></select>
+          <input type="number" id="in-det-qte" min="10" step="10" value="50" style="width:80px;">
+        </div>
+        <select id="in-det-cible" style="width:100%;background:#1e293b;color:#fff;border:1px solid #475569;padding:5px;margin-bottom:6px;">${optsBases}${optsComm}${optsMin}</select>
+        <button class="btn-vert" onclick="detacherPersonnelSecurite()">✅ AFFECTER / DÉTACHER L'ESCOUADE</button>
+      </div>
+    </div>`;
+  }
+  return html;
 }
-function renderTableauEntitesMin(min, titre, couleur = "#60a5fa") {
-  const liste = G.entites_min?.[min] || [];
-  if (liste.length === 0) return '';
-  const caisseLabel = ['travaux', 'education', 'social'].includes(min) ? 'MTPTC' : min.toUpperCase();
-  const lignes = liste.map(e => `<tr>
-    <td><small style="color:${couleur};">📍 ${e.dept}</small><br><b>${e.nom}</b></td>
-    <td style="text-align:right;">État : <b style="color:${e.etat<45?'#ef4444':(e.etat<70?'#fbbf24':'#10b981')};">${e.etat}%</b><br>
-    <button style="padding:3px 8px; font-size:0.78em; margin-top:2px;" ${e.etat>=100?'disabled':''} onclick="ameliorerEntiteMin('${min}','${e.id}')">${e.etat>=100?'✅ 100%':`Moderniser (${e.cout} Mds ${caisseLabel} | 30j)`}</button></td>
-  </tr>`).join('');
-  return `<div class="decision-card" style="margin-top:10px;"><div class="decision-titre" style="color:${couleur};">${titre}</div><table class="mini-tbl">${lignes}</table></div>`;
-}
-function calculerDureeChantier(baseJours, ouvriersReq) {
-  const facteurChomage = G.taux_chomage >= 35 ? 0.85 : (G.taux_chomage >= 20 ? 1.0 : 1.2);
-  const facteurEco = (G.controle >= 50 && G.banques.fx <= 130) ? 0.9 : 1.15;
-  const facteurEngins = (G.gestion_min?.travaux?.spe_etat || 50) >= 50 ? 0.9 : 1.25;
-  const facteurStaff = (G.gestion_min?.travaux?.personnel || 3000) >= (ouvriersReq * 3) ? 0.95 : 1.15;
-  return Math.max(10, Math.round(baseJours * facteurChomage * facteurEco * facteurEngins * facteurStaff));
+function majCalcDef(type) {
+  const val = (id) => parseInt(document.getElementById(id)?.value) || 0;
+  if (type === 'fadh') document.getElementById('live-fa-cout').innerText = ((val('in-fa-inf')*0.008)+(val('in-fa-gen')*0.010)+(val('in-fa-med')*0.012)+(val('in-fa-avi')*0.015)+(val('in-fa-mar')*0.015)+(val('in-fa-civ')*0.005)).toFixed(2);
+  else if (type === 'fadh_mat') document.getElementById('live-famat-cout').innerText = ((val('in-fa-bl')*1.2)+(val('in-fa-ch')*4.5)+(val('in-fa-he')*3.8)+(val('in-fa-avm')*6.5)+(val('in-fa-pat')*4.0)+(val('in-fa-mun')*1.5)).toFixed(2);
+  else if (type === 'pnh') document.getElementById('live-pn-cout').innerText = ((val('in-pn-reg')*0.007)+(val('in-pn-swa')*0.011)+(val('in-pn-fro')*0.008)+(val('in-pn-gar')*0.009)+(val('in-pn-civ')*0.005)).toFixed(2);
+  else if (type === 'pnh_mat') document.getElementById('live-pnmat-cout').innerText = ((val('in-pn-bl')*1.0)+(val('in-pn-pi')*0.15)+(val('in-pn-dr')*0.20)+(val('in-pn-he')*3.5)+(val('in-pn-ved')*2.5)+(val('in-pn-mun')*1.2)).toFixed(2);
 }
 
-function modifierPersonnelMin(min, sens) {
-  const gm = G.gestion_min?.[min];
-  if (!gm) return;
-  const qte = parseInt(document.getElementById(`in-rh-${min}`)?.value) || 0;
-  if (qte <= 0) return msg("⚠ Saisissez un effectif valide.", true);
-
-  if (sens === 'add') {
-    if (gm.personnel + qte > gm.cap_personnel) return msg(`❌ Capacité des locaux insuffisante (${gm.personnel}/${gm.cap_personnel}). Construisez d'abord des locaux dans 🏗 Travaux Publics !`, true);
-    const cout = Math.round((qte * gm.salaire_moy) * 100) / 100;
-    if (G.caisses[min] < cout) return msg(`❌ Caisse ${min.toUpperCase()} insuffisante (${cout} Mds HTG requis).`, true);
-    G.caisses[min] = Math.round((G.caisses[min] - cout) * 10) / 10;
-    gm.personnel += qte;
-    G.bud[min] = Math.round((G.bud[min] + cout * 2) * 10) / 10;
-    const dChom = Math.round((qte / 2500) * 10) / 10;
-    G.taux_chomage = Math.max(0, Math.round((G.taux_chomage - dChom) * 10) / 10);
-    G.taux_travail = Math.min(100, Math.round((G.taux_travail + dChom) * 10) / 10);
-    enregistrerFlux('sortie', `Recrutement +${qte} agents (${min.toUpperCase()})`, cout);
-    msg(`👔 <b>RECRUTEMENT (${min.toUpperCase()}) :</b> +<b>${qte}</b> agents.<br>✅ <b>Avantage :</b> Chômage -${dChom}% | ⚠️ <b>Conséquence :</b> Budget salarial +${(cout * 2).toFixed(1)} Mds HTG/an.`);
-  } else {
-    if (gm.personnel - qte < 100) return msg("❌ Vous devez conserver un effectif minimum de 100 agents.", true);
-    const ind = Math.round((qte * gm.salaire_moy * 0.5) * 100) / 100;
-    if (G.caisses[min] < ind) return msg(`❌ Caisse ${min.toUpperCase()} insuffisante pour les indemnités (${ind} Mds HTG).`, true);
-    G.caisses[min] = Math.round((G.caisses[min] - ind) * 10) / 10;
-    gm.personnel -= qte;
-    G.bud[min] = Math.max(5, Math.round((G.bud[min] - qte * gm.salaire_moy * 2) * 10) / 10);
-    const hChom = Math.round((qte / 2500) * 10) / 10;
-    G.taux_chomage = Math.min(100, Math.round((G.taux_chomage + hChom) * 10) / 10);
-    G.taux_travail = Math.max(0, Math.round((G.taux_travail - hChom) * 10) / 10);
-    G.tension = Math.min(100, G.tension + 3);
-    enregistrerFlux('sortie', `Indemnités licenciement -${qte} agents (${min.toUpperCase()})`, ind);
-    msg(`✂ <b>LICENCIEMENT (${min.toUpperCase()}) :</b> -<b>${qte}</b> agents.<br>✅ <b>Avantage :</b> Économie salariale | ⚠️ <b>Conséquence :</b> Chômage +${hChom}% & +3 Tension.`);
+function agrandirBatiment(corps, id) {
+  if (corps === 'fadh') {
+    if (G.caisses.travaux < 1.2) return msg("❌ Caisse MTPTC insuffisante (1.2 Milliards HTG).", true);
+    const b = G.fadh.bases_liste.find(x => x.id === id); if (!b) return;
+    const d = calculerDureeChantier(30, 120);
+    G.caisses.travaux = Math.round((G.caisses.travaux - 1.2)*10)/10;
+    enregistrerFlux('sortie', `Extension MTPTC base FAd'H : ${b.nom}`, 1.2);
+    G.files_ministeres.travaux.push({ libelle: `Extension ${b.nom} (+100 pl.)`, jours: d, appliquer: () => { b.cap += 100; G.nb_chantiers_tp++; } });
+    msg(`🏗 Chantier MTPTC lancé : <b>${b.nom}</b> (+100 places | 120 ouvriers | Durée : <b>${d} jours</b>).`);
+  } else if (corps === 'pnh') {
+    if (G.caisses.travaux < 1.5) return msg("❌ Caisse MTPTC insuffisante (1.5 Milliards HTG).", true);
+    const b = G.pnh.batiments_liste.find(x => x.id === id); if (!b) return;
+    const d = calculerDureeChantier(35, 150);
+    G.caisses.travaux = Math.round((G.caisses.travaux - 1.5)*10)/10;
+    enregistrerFlux('sortie', `Extension MTPTC PNH : ${b.nom}`, 1.5);
+    G.files_ministeres.travaux.push({ libelle: `Extension ${b.nom} (+150 pl.)`, jours: d, appliquer: () => { b.cap += 150; G.nb_chantiers_tp++; } });
+    msg(`🏗 Chantier MTPTC lancé : <b>${b.nom}</b> (+150 places | 150 ouvriers | Durée : <b>${d} jours</b>).`);
   }
   actualiser();
 }
 
-  function gererVehiculeMin(min, cat, action) {
+function deployerUnite(corps) {
+  const mapCodes = { ou:'ouest', ar:'arti', n:'nord', ne:'nordest', no:'nordouest', ce:'centre', su:'sud', ga:'grandanse', ni:'nippes', se:'sudest', gonave:'gonave', tortue:'tortue', vache:'vache', cayemites:'cayemites', navasse:'navasse' };
+  const code = document.getElementById(corps === 'fadh' ? 'in-dep-fa-zone' : 'in-dep-pn-zone').value;
+  const qte = parseInt(document.getElementById(corps === 'fadh' ? 'in-dep-fa-qte' : 'in-dep-pn-qte').value) || 0;
+  const k = mapCodes[code];
+  if (qte <= 0) return msg("⚠ Saisissez un effectif à déplacer.", true);
+  if (G.caisses.defense < 0.2) return msg("❌ Caisse Défense insuffisante (0.2 Milliards HTG).", true);
+
+  const tot = corps === 'fadh' ? (G.fadh.infanterie + G.fadh.genie + G.fadh.medical + G.fadh.aviation + G.fadh.marine + (G.fadh.civils || 0)) : (G.pnh.reguliers + G.pnh.elite + G.pnh.polifront + G.pnh.gardecotes + (G.pnh.civils || 0));
+  const dispo = tot - Object.values(corps === 'fadh' ? G.fadh.dep : G.pnh.dep).reduce((a, b) => a + b, 0);
+  if (qte > dispo) return msg(`❌ Effectif disponible insuffisant (${dispo} dispo).`, true);
+
+  const delai = ['ou', 'ar', 'ce'].includes(code) ? 2 : (['gonave', 'tortue', 'vache', 'cayemites', 'navasse'].includes(code) ? 6 : 4);
+  G.caisses.defense = Math.round((G.caisses.defense - 0.2) * 10) / 10;
+  G.files_attente_def.deploiements.push({ corps, code, k, qte, jours: delai });
+  enregistrerFlux('sortie', `Déploiement ${corps.toUpperCase()} (${DEPTS_INFO[code].nom})`, 0.2);
+  msg(`🚛 Convoi en route : +<b>${qte}</b> ${corps.toUpperCase()} vers <b>${DEPTS_INFO[code].nom}</b> (Arrivée dans <b>${delai} jours</b>).`);
+  actualiser();
+}
+
+function validerDef(type) {
+  const val = (id) => parseInt(document.getElementById(id)?.value) || 0;
+  if (type === 'fadh') {
+    const inf = val('in-fa-inf'), gen = val('in-fa-gen'), med = val('in-fa-med'), avi = val('in-fa-avi'), mar = val('in-fa-mar'), civ = val('in-fa-civ');
+    const tot = inf + gen + med + avi + mar + civ, cout = Math.round(((inf*0.008)+(gen*0.010)+(med*0.012)+(avi*0.015)+(mar*0.015)+(civ*0.005))*100)/100;
+    if (tot === 0 || G.caisses.defense < cout) return msg("❌ Effectif nul ou Caisse Défense insuffisante.", true);
+    G.caisses.defense = Math.round((G.caisses.defense - cout)*10)/10;
+    G.files_attente_def.recrutements.push({ libelle: `+${tot} recrues FAd'H`, jours: 90, appliquer: () => { G.fadh.infanterie += inf; G.fadh.genie += gen; G.fadh.medical += med; G.fadh.aviation += avi; G.fadh.marine += mar; G.fadh.civils = (G.fadh.civils||80)+civ; } });
+    enregistrerFlux('sortie', `Formation FAd'H (+${tot}, 90j)`, cout);
+    msg(`🎓 Formation lancée : +${tot} recrues FAd'H (Diplôme dans 90 jours).`);
+  } else if (type === 'fadh_mat') {
+    const bl = val('in-fa-bl'), ch = val('in-fa-ch'), he = val('in-fa-he'), avm = val('in-fa-avm'), pat = val('in-fa-pat'), mun = val('in-fa-mun');
+    const cout = Math.round(((bl*1.2)+(ch*4.5)+(he*3.8)+(avm*6.5)+(pat*4.0)+(mun*1.5))*100)/100;
+    if (bl+ch+he+avm+pat+mun === 0 || G.caisses.defense < cout) return msg("❌ Quantité nulle ou Caisse Défense insuffisante.", true);
+    G.caisses.defense = Math.round((G.caisses.defense - cout)*10)/10;
+    G.files_attente_def.livraisons.push({ libelle: `Arsenal FAd'H`, jours: 35, appliquer: () => { G.fadh.blindes += bl; G.fadh.chars += ch; G.fadh.helicopt += he; G.fadh.avions = (G.fadh.avions||0)+avm; G.fadh.patrouilleurs = (G.fadh.patrouilleurs||1)+pat; G.fadh.munitions = Math.min(100, G.fadh.munitions+(mun*20)); G.nb_blindes += bl; } });
+    enregistrerFlux('sortie', `Commande Arsenal FAd'H (35j)`, cout);
+    msg(`🚢 Arsenal FAd'H commandé (Livraison dans 35 jours).`);
+  } else if (type === 'pnh') {
+    const reg = val('in-pn-reg'), swa = val('in-pn-swa'), fro = val('in-pn-fro'), gar = val('in-pn-gar'), civ = val('in-pn-civ');
+    const tot = reg + swa + fro + gar + civ, cout = Math.round(((reg*0.007)+(swa*0.011)+(fro*0.008)+(gar*0.009)+(civ*0.005))*100)/100;
+    if (tot === 0 || G.caisses.defense < cout) return msg("❌ Effectif nul ou Caisse Défense insuffisante.", true);
+    G.caisses.defense = Math.round((G.caisses.defense - cout)*10)/10;
+    G.files_attente_def.recrutements.push({ libelle: `+${tot} cadets PNH`, jours: 120, appliquer: () => { G.pnh.reguliers += reg; G.pnh.elite += swa; G.pnh.polifront += fro; G.pnh.gardecotes += gar; G.pnh.civils = (G.pnh.civils||980)+civ; } });
+    enregistrerFlux('sortie', `Promotion Académie PNH (+${tot}, 120j)`, cout);
+    msg(`🎓 Académie PNH : +${tot} cadets en formation (Graduation dans 120 jours).`);
+  } else if (type === 'pnh_mat') {
+    const bl = val('in-pn-bl'), pi = val('in-pn-pi'), dr = val('in-pn-dr'), he = val('in-pn-he'), ved = val('in-pn-ved'), mun = val('in-pn-mun');
+    const cout = Math.round(((bl*1.0)+(pi*0.15)+(dr*0.20)+(he*3.5)+(ved*2.5)+(mun*1.2))*100)/100;
+    if (bl+pi+dr+he+ved+mun === 0 || G.caisses.defense < cout) return msg("❌ Quantité nulle ou Caisse Défense insuffisante.", true);
+    G.caisses.defense = Math.round((G.caisses.defense - cout)*10)/10;
+    G.files_attente_def.livraisons.push({ libelle: `Équipements PNH`, jours: 30, appliquer: () => { G.pnh.blindes += bl; G.pnh.pickups += pi; G.pnh.drones += dr; G.pnh.helicopt = (G.pnh.helicopt||0)+he; G.pnh.vedettes = (G.pnh.vedettes||3)+ved; G.pnh.munitions = Math.min(100, (G.pnh.munitions||45)+(mun*20)); G.nb_blindes += bl; } });
+    enregistrerFlux('sortie', `Commande Équipements PNH (30j)`, cout);
+    msg(`🚢 Équipements PNH commandés (Livraison dans 30 jours).`);
+  }
+  actualiser();
+}
+function lancerOpOuverte(mode) {
+  const mapCodes = { ou:'ouest', ar:'arti', n:'nord', ne:'nordest', no:'nordouest', ce:'centre', su:'sud', ga:'grandanse', ni:'nippes', se:'sudest', gonave:'gonave', tortue:'tortue', vache:'vache', cayemites:'cayemites', navasse:'navasse' };
+  const code = document.getElementById('in-op-zone').value, k = mapCodes[code];
+  const forcesZone = G.fadh.dep[k] + G.pnh.dep[k], blindesTot = G.fadh.blindes + G.pnh.blindes;
+  if (mode === 'patrouille') {
+    if (G.caisses.defense < 1.2 || forcesZone < 200) return msg("⚠ Requiert 1.2 Mds HTG et 200 hommes sur place.", true);
+    G.caisses.defense = Math.round((G.caisses.defense - 1.2)*10)/10; DEPTS_INFO[code].ctrl = Math.min(100, DEPTS_INFO[code].ctrl + 5);
+    G.files_attente_def.journal_ops.unshift(`J${G.jour_total} : Patrouille sécuritaire dans ${DEPTS_INFO[code].nom} (+5% Ctrl)`);
+    msg(`🚓 Patrouille réussie dans ${DEPTS_INFO[code].nom} (+5% Contrôle).`);
+  } else if (mode === 'assaut') {
+    if (G.caisses.defense < 3.5 || forcesZone < 800 || blindesTot < 4) return msg("⚠ Requiert 3.5 Mds HTG, 800 hommes sur place et 4 blindés.", true);
+    G.caisses.defense = Math.round((G.caisses.defense - 3.5)*10)/10; DEPTS_INFO[code].ctrl = Math.min(100, DEPTS_INFO[code].ctrl + 14); G.legitimite += 4;
+    G.files_attente_def.journal_ops.unshift(`J${G.jour_total} : Assaut conjoint dans ${DEPTS_INFO[code].nom} (+14% Ctrl)`);
+    msg(`🔥 Victoire conjointe dans ${DEPTS_INFO[code].nom} (+14% Contrôle) !`);
+  } else if (mode === 'douane') {
+    if (G.caisses.defense < 1.5) return msg("❌ Caisse Défense insuffisante (1.5 Mds HTG).", true);
+    G.caisses.defense = Math.round((G.caisses.defense - 1.5)*10)/10; DEPTS_INFO[code].ctrl = Math.min(100, DEPTS_INFO[code].ctrl + 3); G.tresorerie = Math.round((G.tresorerie + 1.8)*10)/10;
+    G.files_attente_def.journal_ops.unshift(`J${G.jour_total} : Contrôle PoliFront/Garde-Côtes (${DEPTS_INFO[code].nom}) — +1.8 Mds HTG`);
+    msg(`⚓ Contrebande stoppée (+1.8 Milliards HTG au Trésor) !`);
+  } else if (mode === 'drone') {
+    if (G.caisses.defense < 0.8 || G.pnh.drones < 2) return msg("❌ Requiert 0.8 Mds HTG et 2 drones.", true);
+    G.caisses.defense = Math.round((G.caisses.defense - 0.8)*10)/10; DEPTS_INFO[code].ctrl = Math.min(100, DEPTS_INFO[code].ctrl + 4); G.tension = Math.max(0, G.tension - 5);
+    G.files_attente_def.journal_ops.unshift(`J${G.jour_total} : Frappe Drones SWAT dans ${DEPTS_INFO[code].nom} (-5 Tension)`);
+    msg(`🛸 Frappe ciblée par drones réussie (-5 Tension).`);
+  }
+  G.controle = Math.round(Object.values(DEPTS_INFO).reduce((a, d) => a + d.ctrl, 0) / 15);
+  actualiser();
+}
+
+function transfererDetenus() {
+  const srcId = document.getElementById('in-pris-src')?.value;
+  const dstId = document.getElementById('in-pris-dst')?.value;
+  const qte = parseInt(document.getElementById('in-pris-qte')?.value) || 0;
+  if (!srcId || !dstId || srcId === dstId || qte <= 0) return msg("⚠ Choisissez deux prisons différentes et un nombre valide.", true);
+  const src = G.pnh.prisons_liste.find(x => x.id === srcId);
+  const dst = G.pnh.prisons_liste.find(x => x.id === dstId);
+  if (!src || !dst || src.detenus < qte) return msg("❌ Nombre de détenus insuffisant dans la prison d'origine.", true);
+  if ((G.gestion_min?.justice?.spe_qte || 0) < 2) return msg("❌ Fourgons cellulaires insuffisants au garage Justice.", true);
+
+  src.detenus -= qte; dst.detenus += qte; G.tension = Math.max(0, G.tension - 2);
+  enregistrerFlux('sortie', `Transfert carcéral : ${qte} détenus (${src.nom} ➡ ${dst.nom})`, 0.1);
+  msg(`⛓ <b>TRANSFERT CARCÉRAL RÉUSSI :</b> <b>${qte}</b> détenus transférés de <b>${src.nom}</b> vers <b>${dst.nom}</b> (-2 Tension).`);
+  actualiser();
+}
+
+function detacherPersonnelSecurite() {
+  const corps = document.getElementById('in-det-corps')?.value;
+  const cible = document.getElementById('in-det-cible')?.value;
+  const qte = parseInt(document.getElementById('in-det-qte')?.value) || 0;
+  if (!corps || !cible || qte <= 0) return msg("⚠ Choisissez un corps, une destination et un effectif.", true);
+
+  if (cible.startsWith('min_')) {
+    const minKey = cible.replace('min_', '');
+    if (!G.detachements_min[minKey]) return;
+    G.detachements_min[minKey][corps] += qte; G.controle = Math.min(100, G.controle + 1);
+    msg(`🛡 <b>DÉTACHEMENT MINISTÉRIEL :</b> +<b>${qte}</b> agents ${corps.toUpperCase()} détachés à la sécurité du ministère <b>${minKey.toUpperCase()}</b> (+1% Contrôle).`);
+  } else if (corps === 'fadh') {
+    const base = G.fadh.bases_liste.find(x => x.id === cible);
+    if (!base || base.hommes + qte > base.cap) return msg(`❌ Capacité de la base atteinte (${base ? base.hommes + '/' + base.cap : ''}). Agrandissez-la via MTPTC !`, true);
+    base.hommes += qte;
+    msg(`🪖 <b>AFFECTATION BASE FAd'H :</b> +<b>${qte}</b> militaires affectés à <b>${base.nom}</b> (${base.hommes}/${base.cap}).`);
+  } else {
+    const bat = G.pnh.batiments_liste.find(x => x.id === cible);
+    if (!bat || bat.hommes + qte > bat.cap) return msg(`❌ Capacité du commissariat atteinte (${bat ? bat.hommes + '/' + bat.cap : ''}). Agrandissez-le via MTPTC !`, true);
+    bat.hommes += qte;
+    msg(`🚓 <b>AFFECTATION PNH :</b> +<b>${qte}</b> policiers affectés à <b>${bat.nom}</b> (${bat.hommes}/${bat.cap}).`);
+  }
+  actualiser();
+}
+function gererVehiculeMin(min, cat, action) {
   const gm = G.gestion_min?.[min];
   if (!gm) return;
   const caisseMin = min === 'sport' ? 'education' : min;
@@ -1108,7 +1118,6 @@ function modifierPersonnelMin(min, sens) {
   }
   actualiser();
 }
-
 function renderGestionRhEtParc(min, couleur = "#60a5fa") {
   const gm = G.gestion_min?.[min];
   if (!gm) return '';
@@ -1133,19 +1142,18 @@ function renderGestionRhEtParc(min, couleur = "#60a5fa") {
     </div>
   </div>`;
 }
-
 function renderTravaux() {
   const q = (G.files_ministeres?.travaux || []).map(x => `⏳ ${x.libelle} (${x.jours}j)`).join(' | ') || "Aucun chantier lourd en cours";
   const deptsOpt = Object.keys(DEPTS_INFO).map(c => `<option value="${c}">${DEPTS_INFO[c].nom} (Éco: ${DEPTS_INFO[c].eco}%)</option>`).join('');
   const loyersTot = Math.round(G.sieges_ministeres.reduce((a, s) => a + s.loyerTrim, 0) * 100) / 100;
 
   let navTp = `<div class="rapport-box" style="border-left-color:#f59e0b;">
-    <div><strong>🏗 MINISTÈRE DES TRAVAUX PUBLICS (MTPTC — CENTRALISATION DES CONSTRUCTIONS)</strong> — Caisse MTPTC : <b style="color:#10b981;">${G.caisses.travaux.toFixed(1)} Milliards HTG</b> | Chantiers livrés : <b>${G.nb_chantiers_tp}</b> | Loyers État : <b style="color:#ef4444;">-${loyersTot} Mds/trim</b></div>
+    <div><strong>🏗 MINISTÈRE DES TRAVAUX PUBLICS (MTPTC — CENTRALISATION DES CONSTRUCTIONS)</strong> — Caisse MTPTC : <b style="color:#10b981;">${G.caisses.travaux.toFixed(1)} Milliards HTG</b> | Chantiers livrés : <b>${G.nb_chantiers_tp}</b> | Loyers État : <b style="color:#ef4444;">-${loyersTot} Mds/trim</b> | Circulation : <b style="color:${G.circulation.indice<40?'#ef4444':'#10b981'};">${G.circulation.indice}%</b></div>
     <div style="font-size:0.82em; margin-top:4px; color:#cbd5e1;">⏱ <b>Chantiers actifs (Durée dynamique selon chômage ${G.taux_chomage.toFixed(1)}% & engins ${G.gestion_min.travaux.spe_etat}%) :</b> ${q}</div>
   </div>
   <div class="sous-onglets">
     <button class="${sousOngletTp==='bat'?'actif':''}" onclick="sousOngletTp='bat';actualiser()">🏛 SIÈGES MINISTÉRIELS (LOYERS) & BÂTIMENTS</button>
-    <button class="${sousOngletTp==='min'?'actif':''}" onclick="sousOngletTp='min';actualiser()">🏫 CONSTRUCTIONS ÉCOLES, HÔPITAUX, STADES & SÉCURITÉ</button>
+    <button class="${sousOngletTp==='min'?'actif':''}" onclick="sousOngletTp='min';actualiser()">🏫 CONSTRUCTIONS ÉCOLES, HÔPITAUX, STADES & PRISONS</button>
     <button class="${sousOngletTp==='routes'?'actif':''}" onclick="sousOngletTp='routes';actualiser()">🛣 ROUTES NATIONALES & GRANDES INFRASTRUCTURES</button>
   </div>`;
 
@@ -1185,8 +1193,8 @@ function renderTravaux() {
         <button class="btn-vert" onclick="construireEquipementTerritoire('hopital')">🏥 Construire 1 Centre de Santé Moderne (1.5 Mds HTG | 150 ouvriers | ${calculerDureeChantier(45,150)}j — +300 postes MSPP)</button>
         <button class="btn-vert" onclick="construireEquipementTerritoire('stade')">⚽ Construire 1 Stade & Centre Sportif Régional (2.2 Mds HTG | 250 ouvriers | ${calculerDureeChantier(50,250)}j — +200 places Académie)</button>
       </div>
-      <div class="decision-card"><div class="decision-titre" style="color:#ef4444;">⛓ PRISONS CIVILES PNH & BASES MILITAIRES (CAPACITÉS RÉELLES)</div>
-        <div class="decision-desc">Agrandissez les prisons surpeuplées pour augmenter la capacité carcérale et réduire les évasions :</div>
+      <div class="decision-card"><div class="decision-titre" style="color:#ef4444;">⛓ PRISONS CIVILES PNH (CAPACITÉS RÉELLES MODIFIABLES)</div>
+        <div class="decision-desc">Agrandissez les prisons surpeuplées pour augmenter la capacité carcérale :</div>
         <table class="mini-tbl">${lignesPrisons}</table>
       </div>
     </div>` + renderGestionRhEtParc('travaux', '#f59e0b');
@@ -1203,7 +1211,6 @@ function renderTravaux() {
     </div>` + renderGestionRhEtParc('travaux', '#f59e0b');
   }
 }
-
 function construireSiegeMin(id) {
   const s = G.sieges_ministeres.find(x => x.id === id);
   if (!s || s.statut !== 'Location Privée') return;
@@ -1238,7 +1245,7 @@ function construireEquipementTerritoire(type) {
   } else if (type === 'stade') {
     if (G.caisses.travaux < 2.2) return msg("❌ Caisse MTPTC insuffisante (2.2 Mds HTG).", true);
     const d = calculerDureeChantier(50, 250); G.caisses.travaux = Math.round((G.caisses.travaux - 2.2)*10)/10;
-    G.files_ministeres.travaux.push({ libelle: `+1 Stade Régional (${DEPTS_INFO[code].nom})`, jours: d, appliquer: () => { G.sports.cap_centres += 200; G.legitimite = Math.min(100, G.legitimite + 4); G.tension = Math.max(0, G.tension - 4); G.nb_chantiers_tp++; } });
+    G.files_ministeres.travaux.push({ libelle: `+1 Stade Régional (${DEPTS_INFO[code].nom})`, jours: d, appliquer: () => { G.sports.stades_liste.push({ id: 'st_' + Date.now(), dept: DEPTS_INFO[code].nom, nom: `Stade & Académie de ${DEPTS_INFO[code].nom.split('(')[0].trim()}`, cap: 8000, etat: 100, cout: 2.2, ouvriers: 250 }); G.sports.cap_centres += 200; G.legitimite = Math.min(100, G.legitimite + 4); G.tension = Math.max(0, G.tension - 4); G.nb_chantiers_tp++; } });
     msg(`⚽ Chantier lancé : Stade & Centre Sportif dans ${DEPTS_INFO[code].nom} (250 ouvriers | ${d}j).`);
   }
   actualiser();
@@ -1283,8 +1290,7 @@ function construireKmRoute() {
   msg(`🛣 Construction de <b>${km} km de route</b> lancée (${ouvriers} ouvriers | Durée : <b>${duree} jours</b>).`);
   actualiser();
 }
-
-  function renderAgriculture() {
+function renderAgriculture() {
   const q = (G.files_ministeres?.agriculture || []).map(x => `⏳ ${x.libelle} (${x.jours}j)`).join(' | ') || "Aucune campagne en cours";
   return `<div class="rapport-box" style="border-left-color:#22c55e;">
     <div><strong>🌾 MINISTÈRE DE L'AGRICULTURE (MARNDR)</strong> — Caisse : <b style="color:#10b981;">${G.caisses.agriculture.toFixed(1)} Milliards HTG</b> | Autosuffisance : <b>${G.agr.autosuffisance}%</b> | Insécurité alim. : <b style="color:#ef4444;">${G.agr.insecurite_alim.toFixed(2)} Millions</b></div>
@@ -1306,7 +1312,6 @@ function construireKmRoute() {
     </div>
   </div>` + renderGestionRhEtParc('agriculture', '#22c55e') + renderTableauEntitesMin('agriculture', '🌾 GRANDS PÉRIMÈTRES AGRICOLES D\'HAÏTI (MARNDR / ODVA)', '#22c55e');
 }
-
 
 function lancerCultures() {
   const type = document.getElementById('in-agr-type').value;
@@ -1347,7 +1352,7 @@ function actAgri(t, cout) {
   msg(`🌾 Programme agricole lancé (-${cout} Milliards HTG | Résultats dans <b>40 jours</b>).`);
   actualiser();
 }
-  function renderEducation() {
+function renderEducation() {
   const q = (G.files_ministeres?.education || []).map(x => `⏳ ${x.libelle} (${x.jours}j)`).join(' | ') || "Aucun programme en transit";
 
   let navEdu = `<div class="rapport-box" style="border-left-color:#f59e0b;">
@@ -1392,7 +1397,7 @@ function actAgri(t, cout) {
       </div>
     </div>` + renderGestionRhEtParc('education', '#f59e0b');
   }
-      else {
+  else {
     const deptsOpt = Object.keys(DEPTS_INFO).map(c => `<option value="${c}">${DEPTS_INFO[c].nom}</option>`).join('');
     const lignesStades = G.sports.stades_liste.map(st => `<tr>
       <td><small style="color:#60a5fa;">📍 ${st.dept}</small><br><b>🏟 ${st.nom}</b> (Cap. : ${st.cap.toLocaleString()} places)</td>
@@ -1421,6 +1426,36 @@ function actAgri(t, cout) {
       </div>
     </div>` + renderGestionRhEtParc('sport', '#10b981');
   }
+}
+
+function commanderStadeMtptc(idStade = null) {
+  if (idStade) {
+    const st = G.sports.stades_liste.find(x => x.id === idStade);
+    if (!st || G.caisses.travaux < st.cout) return msg(`❌ Caisse MTPTC insuffisante (${st ? st.cout : 0} Mds HTG requis).`, true);
+    const d = calculerDureeChantier(45, st.ouvriers);
+    G.caisses.travaux = Math.round((G.caisses.travaux - st.cout)*10)/10;
+    enregistrerFlux('sortie', `Rénovation MTPTC : ${st.nom}`, st.cout);
+    G.files_ministeres.travaux.push({
+      libelle: `Rénovation ${st.nom} (${st.ouvriers} ouvr.)`, jours: d,
+      appliquer: () => { st.etat = 100; st.cap += 3000; G.sports.cap_centres += 150; G.nb_chantiers_tp++; G.legitimite = Math.min(100, G.legitimite + 4); }
+    });
+    msg(`🏟 Chantier envoyé au <b>MTPTC</b> : Rénovation de <b>${st.nom}</b> (${st.ouvriers} ouvriers | Durée dynamique : <b>${d} jours</b>).`);
+  } else {
+    const code = document.getElementById('in-stade-zone')?.value;
+    if (!code || G.caisses.travaux < 2.5) return msg("❌ Caisse MTPTC insuffisante (2.5 Milliards HTG requis).", true);
+    const d = calculerDureeChantier(55, 280);
+    G.caisses.travaux = Math.round((G.caisses.travaux - 2.5)*10)/10;
+    enregistrerFlux('sortie', `Construction Stade Régional (${DEPTS_INFO[code].nom})`, 2.5);
+    G.files_ministeres.travaux.push({
+      libelle: `Nouveau Stade (${DEPTS_INFO[code].nom})`, jours: d,
+      appliquer: () => {
+        G.sports.stades_liste.push({ id: 'st_' + Date.now(), dept: DEPTS_INFO[code].nom, nom: `Stade & Académie de ${DEPTS_INFO[code].nom.split('(')[0].trim()}`, cap: 8000, etat: 100, cout: 2.5, ouvriers: 280 });
+        G.sports.cap_centres += 200; G.nb_chantiers_tp++; G.legitimite = Math.min(100, G.legitimite + 5); G.tension = Math.max(0, G.tension - 4);
+      }
+    });
+    msg(`🏟 Nouveau Stade commandé au <b>MTPTC</b> pour <b>${DEPTS_INFO[code].nom}</b> (280 ouvriers | Durée : <b>${d} jours</b>).`);
+  }
+  actualiser();
 }
 
 function lancerRechercheEdu(id) {
@@ -1531,7 +1566,6 @@ function actSoc(t, cout) {
   msg(`🏥 Programme sanitaire/social lancé (-${cout} Mds HTG | Effet dans <b>${delai} jours</b>).`);
   actualiser();
 }
-
 function renderDiplomatie() {
   const q = (G.files_ministeres?.diplomatie || []).map(x => `⏳ ${x.libelle} (${x.jours}j)`).join(' | ') || "Aucune mission en cours";
   let navDip = `<div class="rapport-box" style="border-left-color:#06b6d4;">
@@ -1543,7 +1577,7 @@ function renderDiplomatie() {
     <button class="${sousOngletDip==='orgs'?'actif':''}" onclick="sousOngletDip='orgs';actualiser()">🌐 ORGANISATIONS INT., CONTRATS & APPELS D'OFFRES / DONS</button>
   </div>`;
 
-     if (sousOngletDip === 'allies') {
+  if (sousOngletDip === 'allies') {
     const continents = ["Amériques & Caraïbes", "Europe", "Asie & Moyen-Orient", "Afrique", "Océanie"];
     const cartesContinents = continents.map(cont => {
       const paysList = (G.ambassades_liste || []).filter(a => a.continent === cont).map(a => `<tr>
@@ -1569,14 +1603,13 @@ function renderDiplomatie() {
 
     return navDip + `<div class="ligne-decisions">${cartesContinents}</div>
       <div class="decision-card" style="margin-top:10px;"><div class="decision-titre" style="color:#d4af37;">👔 CORPS DIPLOMATIQUE & AMBASSADEURS D'HAÏTI</div><table class="mini-tbl">${lignesDiplos}</table></div>` + renderGestionRhEtParc('diplomatie', '#06b6d4');
-  }
-  else {
-    const lignesOrgs = G.organisations_int.map(o => `<tr>
+  } else {
+    const lignesOrgs = (G.organisations_int || []).map(o => `<tr>
       <td><b>🌐 ${o.nom}</b> (Influence : <b>${o.relation}%</b>)<br><small style="color:#10b981;">✅ ${o.av}</small> | <small style="color:#f87171;">⚠️ ${o.cons}</small></td>
       <td style="text-align:right;"><button class="btn-vert" style="margin:0;width:auto;padding:3px 7px;" onclick="negocierOrganisation('${o.id}')">💬 Sommet (1.2 Mds HTG)</button></td>
     </tr>`).join('');
 
-    const lignesAo = G.appels_offres_dons.map(ao => `<tr>
+    const lignesAo = (G.appels_offres_dons || []).map(ao => `<tr>
       <td><b>🎁 ${ao.bailleur} : ${ao.titre}</b><br><small style="color:#fbbf24;">Condition : ${ao.req}</small> | <small style="color:#10b981;">✅ ${ao.av}</small> | <small style="color:#f87171;">⚠️ ${ao.cons}</small></td>
       <td style="text-align:right;">${ao.pris ? '<b style="color:#10b981;">✅ Débloqué</b>' : `<button class="btn-or" style="margin:0;" onclick="repondreAppelOffre('${ao.id}')">📥 Soumissionner (+${ao.gainHtg} Mds)</button>`}</td>
     </tr>`).join('');
@@ -1592,6 +1625,7 @@ function renderDiplomatie() {
     </div>` + renderGestionRhEtParc('diplomatie', '#06b6d4');
   }
 }
+
 function affecterAmbassadeur(dipId) {
   const d = G.corps_diplomatique.find(x => x.id === dipId);
   const ambId = document.getElementById('sel-dip-' + dipId)?.value;
@@ -1602,6 +1636,14 @@ function affecterAmbassadeur(dipId) {
   msg(`👔 <b>NOMINATION DIPLOMATIQUE :</b> <b>${d.nom}</b> est accrédité(e) à <b>${amb.pays}</b> (+5% Relation bilatérale).`);
   actualiser();
 }
+
+function actionAmbassade(id, mode) {
+  const a = G.ambassades_liste.find(x => x.id === id);
+  if (!a) return;
+  const cout = mode === 'ouvrir' ? a.coutOuv : 0.8;
+  if (G.caisses.diplomatie < cout) return msg(`❌ Caisse Diplomatie insuffisante (${cout} Mds HTG).`, true);
+  G.caisses.diplomatie = Math.round((G.caisses.diplomatie - cout) * 10) / 10;
+  enregistrerFlux('sortie', `${mode === 'ouvrir' ? 'Ouverture ambassade' : 'Mission diplomatique'} : ${a.pays}`, cout);
 
   G.files_ministeres.diplomatie.push({
     libelle: `${mode === 'ouvrir' ? 'Installation' : 'Accord'} ${a.pays}`, jours: 20,
@@ -1616,6 +1658,7 @@ function affecterAmbassadeur(dipId) {
   });
   msg(`🏛 Mission envoyée vers <b>${a.pays}</b> (-${cout} Mds HTG | Aboutissement dans 20j).<br>✅ ${a.av} | ⚠️ ${a.cons}`);
   actualiser();
+}
 
 function negocierOrganisation(id) {
   const o = G.organisations_int.find(x => x.id === id);
@@ -1651,91 +1694,7 @@ function repondreAppelOffre(id) {
   msg(`🎁 <b>FONDS DÉBLOQUÉS (${ao.bailleur}) :</b> +<b>${ao.gainHtg} Milliards HTG</b> versés au Trésor !<br>⚠️ ${ao.cons}`);
   actualiser();
 }
-
-function renderJustice() {
-  const q = (G.files_ministeres?.justice || []).map(x => `⏳ ${x.libelle} (${x.jours}j)`).join(' | ') || "Aucune réforme en transit";
-  return `<div class="rapport-box" style="border-left-color:#a855f7;">
-    <div><strong>⚖ MINISTÈRE DE LA JUSTICE & INSTITUTIONS (MJSP/CEP)</strong> — Caisse : <b style="color:#10b981;">${G.caisses.justice.toFixed(1)} Milliards HTG</b> | État de droit : <b>${G.jus.etat_droit}%</b> | Détention préventive : <b style="color:#ef4444;">${G.jus.detention_prev}%</b></div>
-    <div style="font-size:0.82em; margin-top:4px; color:#cbd5e1;">⏱ <b>Réformes en cours (Fourgons cellulaires : ${G.gestion_min.justice.spe_etat}%) — Construction tribunaux via 🏗 Travaux Publics :</b> ${q}</div>
-  </div>
-  <div class="ligne-decisions">
-    <div class="decision-card"><div class="decision-titre" style="color:#c084fc;">⚖ TRIBUNAUX, CSPJ & ANTI-CORRUPTION (ULCC)</div>
-      <div class="decision-desc">• CSPJ : <b>${G.jus.cspj_valide ? '✅ Installé' : '⚠️ En attente'}</b> | Détenus en attente : <b>${G.jus.detention_prev}%</b></div>
-      <button class="btn-vert" onclick="actJus('cspj',1.2)">📜 Installer le CSPJ (-1.2 Mds HTG ➡ +8% État de droit, +5% Soutien Int. | 20j)</button>
-      <button class="btn-vert" onclick="actJus('aud',1.8)">⚖ Audiences d'Urgence (-1.8 Mds HTG ➡ -10% Détention prév., -1 400 détenus | 20j)</button>
-      <button class="btn-vert" onclick="actJus('ulcc',1.5)">🔍 Saisie Avoirs ULCC (-1.5 Mds HTG ➡ +3.2 Mds HTG Trésor, +6% Légitimité | 20j)</button>
-    </div>
-    <div class="decision-card"><div class="decision-titre" style="color:#10b981;">🗳 ÉLECTIONS GÉNÉRALES & DÉCRETS DE SÉCURITÉ</div>
-      <div class="decision-desc">• Parlement (30 Sénateurs / 119 Députés) : <b>${G.jus.parl_actif ? '✅ En session' : '🚫 Vacance législative'}</b></div>
-      <button class="btn-vert" onclick="actJus('elec',2.5)">🗳 Convoquer Élections Législatives CEP (-2.5 Mds HTG | Req: Contrôle ≥ 45% ➡ +15% Légitimité | 45j)</button>
-      <button class="btn-vert" onclick="actJus('loi',0)">🛡 Décret Anti-Gangs & Gel Avoirs Criminels (Gratuit ➡ +4% Contrôle, +5% État de droit)</button>
-    </div>
-  </div>` + renderGestionRhEtParc('justice', '#a855f7') + renderTableauEntitesMin('justice', '⚖ COURS DE JUSTICE, TRIBUNAUX & INSTITUTIONS DE CONTRÔLE (MJSP)', '#a855f7');
-}
-
-function actJus(t, cout) {
-  if (G.caisses.justice < cout) return msg(`❌ Caisse Justice insuffisante (${G.caisses.justice.toFixed(1)} Mds HTG).`, true);
-  if (t === 'elec' && G.controle < 45) return msg("❌ Il faut au moins 45% de contrôle du territoire pour tenir des élections.", true);
-  G.caisses.justice = Math.round((G.caisses.justice - cout)*10)/10;
-  if (cout > 0) enregistrerFlux('sortie', `Action MJSP/CEP (${t.toUpperCase()})`, cout);
-  if (t === 'loi') { G.jus.loi_antigang = true; G.controle = Math.min(100, G.controle + 4); G.jus.etat_droit += 5; msg("🛡 Décret Anti-Gangs promulgué (+4% Contrôle, +5% État de droit) !"); }
-  else {
-    const delai = t === 'elec' ? 45 : 20;
-    G.files_ministeres.justice.push({ libelle: `Réforme MJSP/CEP (${t.toUpperCase()})`, jours: delai, appliquer: () => {
-      if (t === 'cspj') { G.jus.cspj_valide = true; G.jus.etat_droit += 8; G.soutien_int += 5; }
-      if (t === 'ulcc') { G.tresorerie = Math.round((G.tresorerie + 3.2)*10)/10; G.jus.etat_droit += 6; G.legitimite += 6; enregistrerFlux('entree', `Recouvrement ULCC`, 3.2); }
-      if (t === 'aud') { G.jus.detention_prev = Math.max(15, G.jus.detention_prev - 10); G.pnh.detenus = Math.max(1000, G.pnh.detenus - 1400); }
-      if (t === 'elec') { G.jus.parl_actif = true; G.legitimite = Math.min(100, G.legitimite + 15); G.soutien_int = Math.min(100, G.soutien_int + 15); }
-    }});
-    msg(`⚖ Action judiciaire/électorale lancée (-${cout} Mds HTG | Aboutissement dans ${delai}j).`);
-  }
-  actualiser();
-}
-
-function ouvrirCriseTrimestrielle() {
-  const c = CRISES_TRIM[indexCrise % CRISES_TRIM.length];
-  let choixHtml = c.choix.map((ch, idx) => `<div class="choix-crise" onclick="validerChoixCrise(${idx})"><strong style="color:#60a5fa;">${ch.t}</strong><br><small style="color:#cbd5e1;">${ch.d}</small></div>`).join('');
-  document.getElementById('zone-modale').innerHTML = `<div class="modal-overlay"><div class="modal-box"><div style="color:#d4af37;font-weight:bold;font-size:1.15em;margin-bottom:8px;">${c.titre}</div><p style="line-height:1.5;margin-bottom:15px;">${c.texte}</p>${choixHtml}</div></div>`;
-}
-
-function validerChoixCrise(idx) {
-  CRISES_TRIM[indexCrise % CRISES_TRIM.length].choix[idx].fn();
-  indexCrise++;
-  const budAnnuel = Math.round(Object.values(G.bud).reduce((a, b) => a + b, 0) * 10) / 10;
-  const entreeDouanes = Math.round(65.7 * (G.controle / 100) * 10) / 10;
-  const entreeContrats = Math.round(G.contrats_eco.filter(c => c.actif).reduce((a, c) => a + c.benefTrim, 0) * 10) / 10;
-  const entreeEntreprises = Math.round(G.entreprises_etat.reduce((a, e) => a + e.benefTrim, 0) * 10) / 10;
-  const dons = G.politique_monetaire.reseau === 'SWIFT' ? Math.round(22.45 * (G.soutien_int / 100) * 10) / 10 : 4.5;
-  const fixes = Math.round((budAnnuel / 4) * 0.58 * 10) / 10;
-  const solde = Math.round((entreeDouanes + entreeContrats + entreeEntreprises + dons - fixes) * 10) / 10;
-  G.tresorerie = Math.round((G.tresorerie + solde) * 10) / 10;
-
-  enregistrerFlux(solde >= 0 ? 'entree' : 'sortie', `Bilan Trimestriel MEF`, Math.abs(solde));
-  document.getElementById('zone-modale').innerHTML = `<div class="modal-overlay"><div class="modal-box" style="border-color:#10b981;"><div style="color:#10b981;font-weight:bold;font-size:1.15em;margin-bottom:10px;">📉 BILAN COMPTABLE TRIMESTRIEL (MEF / BRH)</div><div style="background:#0f172a;padding:12px;border-radius:6px;line-height:1.7;margin-bottom:15px;">• Recettes DGI & Douanes (${G.controle}%) : <b style="color:#10b981;">+${entreeDouanes} Milliards HTG</b><br>• Contrats & Entités de l'État : <b style="color:#10b981;">+${(entreeContrats + entreeEntreprises).toFixed(1)} Milliards HTG</b><br>• Dons (${G.politique_monetaire.reseau}) : <b style="color:#10b981;">+${dons} Milliards HTG</b><br>• Charges Fixes & Salaires : <b style="color:#ef4444;">-${fixes} Milliards HTG</b><hr style="border-color:#334155;">• Solde net : <b>${solde>=0?'+':''}${solde} Milliards HTG</b> | Trésor Dispo : <b style="color:#fbbf24;">${G.tresorerie} Milliards HTG</b></div><button class="btn-vert" onclick="document.getElementById('zone-modale').innerHTML=''">✅ Continuer</button></div></div>`;
-  actualiser();
-  sauvegarderPartie(true);
-  verifierFinDePartie();
-}
-
-function afficherMenuPrincipal() {
-  const brut = localStorage.getItem('haiti2026_save');
-  let infoSave = "Aucune sauvegarde disponible";
-  if (brut) {
-    const p = JSON.parse(brut);
-    infoSave = `Jour ${p.G.jour_total}/1826 — ${p.G.date_texte} (Trésor : ${p.G.tresorerie.toFixed(1)} Milliards HTG)`;
-  }
-  document.getElementById('zone-modale').innerHTML = `<div class="modal-overlay"><div class="modal-box" style="border-color:#d4af37; max-width:560px; text-align:center;">
-    <h1 style="color:#d4af37; margin:4px 0; font-size:1.7em;">🇭🇹 HAÏTI 2026 : LA TRANSITION</h1>
-    <p style="color:#94a3b8; font-size:0.92em; margin-bottom:20px;">Simulation Géopolitique, Économique et Institutionnelle</p>
-    <button class="btn-vert" style="font-size:1.05em; padding:12px; margin-bottom:10px;" onclick="afficherIntroduction()">🏛 NOUVELLE PARTIE</button>
-    <button class="btn-or" style="width:100%; font-size:1em; padding:12px; margin-bottom:10px;" ${brut ? '' : 'disabled'} onclick="chargerPartie()">📂 CHARGER LA PARTIE SAUVEGARDÉE<br><small style="font-weight:normal; color:#fef3c7;">${infoSave}</small></button>
-    <button style="width:100%; background:#7f1d1d; border-color:#ef4444; padding:10px;" ${brut ? '' : 'disabled'} onclick="supprimerSauvegarde()">🗑️ SUPPRIMER LA SAUVEGARDE</button>
-  </div></div>`;
-}
-
-function supprimerSauvegarde() { localStorage.removeItem('haiti2026_save'); afficherMenuPrincipal(); }
-
- function afficherIntroduction() {
+function afficherIntroduction() {
   Object.assign(G, JSON.parse(JSON.stringify(ETAT_INITIAL_G)));
   Object.assign(DEPTS_INFO, JSON.parse(JSON.stringify(ETAT_INITIAL_DEPTS)));
   indexCrise = 0; dernierTrimestreTraite = 0; pageActuelle = 'accueil';
@@ -1744,12 +1703,7 @@ function supprimerSauvegarde() { localStorage.removeItem('haiti2026_save'); affi
   document.getElementById('zone-modale').innerHTML = `
   <div class="modal-overlay" style="background:#050b14; flex-direction:column;">
     <div id="ecran-contexte" style="max-width:740px; width:92%; background:#0b1322; border:1px solid #d4af37; border-radius:10px; padding:34px 28px; text-align:center; box-shadow:0 20px 50px rgba(0,0,0,0.85); transition:opacity 0.3s;">
-      <div style="display:inline-flex; flex-direction:column; width:56px; height:36px; border-radius:4px; overflow:hidden; border:1px solid #475569; margin-bottom:14px; position:relative;">
-        <div style="background:#00209F; height:50%; width:100%;"></div>
-        <div style="background:#D21034; height:50%; width:100%;"></div>
-        <div style="position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); background:#ffffff; width:14px; height:11px; border-radius:1px; display:flex; align-items:center; justify-content:center; font-size:7px;">🌴</div>
-      </div>
-      <h1 style="color:#ffffff; margin:0 0 6px 0; font-size:2em; letter-spacing:1px;">HAÏTI 2026 : LA TRANSITION</h1>
+      <h1 style="color:#ffffff; margin:0 0 6px 0; font-size:2em; letter-spacing:1px;">🇭🇹 HAÏTI 2026 : LA TRANSITION</h1>
       <div style="color:#d4af37; font-size:0.85em; font-weight:bold; letter-spacing:1.2px; margin-bottom:18px;">CONTEXTE HISTORIQUE &amp; PRISE DE POUVOIR</div>
       <p style="color:#cbd5e1; font-size:0.95em; line-height:1.65; text-align:left; margin:0 0 26px 0;">
         Après des années de paralysie institutionnelle et l'effondrement de l'autorité de l'État face à la coalition armée <em>Viv Ansanm</em>, vous avez réussi à unifier le Conseil Présidentiel de Transition (CPT) et à obtenir des pouvoirs exécutifs exceptionnels. Votre mandat de <strong>5 ans (1 826 jours)</strong> commence aujourd'hui. Votre mission : reconquérir le territoire, redresser les finances publiques et réformer la Constitution pour obtenir la confiance légitime du peuple.
@@ -1757,19 +1711,10 @@ function supprimerSauvegarde() { localStorage.removeItem('haiti2026_save'); affi
       <button onclick="afficherDiscoursInvestiture()" style="width:100%; background:#0f172a; border:1px solid #2563eb; color:#60a5fa; padding:12px; font-size:0.98em; font-weight:bold; border-radius:6px; cursor:pointer;">Prendre mes fonctions</button>
     </div>
     <div id="ecran-discours" style="display:none; max-width:660px; width:90%; background:#0b1322; border:1px solid #d4af37; border-radius:10px; padding:26px; margin-top:-45px; z-index:10; box-shadow:0 25px 60px rgba(0,0,0,0.95);">
-      <div style="display:flex; align-items:center; gap:12px; border-bottom:1px solid #334155; padding-bottom:12px; margin-bottom:16px;">
-        <span style="font-size:1.6em;">🎙️</span>
-        <div style="text-align:left;">
-          <div style="color:#d4af37; font-weight:bold; font-size:1.05em;">DISCOURS D'INVESTITURE OFFICIEL</div>
-          <div style="color:#94a3b8; font-size:0.82em;">Palais National — 1er Octobre 2026</div>
-        </div>
-      </div>
+      <div style="color:#d4af37; font-weight:bold; font-size:1.05em; margin-bottom:8px;">🎙️ DISCOURS D'INVESTITURE OFFICIEL — Palais National (1er Octobre 2026)</div>
       <p style="color:#e2e8f0; font-style:italic; font-size:0.95em; line-height:1.6; text-align:left; margin:0 0 18px 0;">
         « Peuple haïtien, l'heure n'est plus aux promesses mais aux actes. Dès cette minute, j'installe mon cabinet de crise. Chaque gourde du budget sera contrôlée, chaque infrastructure stratégique sera défendue, et nous rendrons à Haïti sa souveraineté et sa dignité. »
       </p>
-      <div style="background:#0f172a; border-left:4px solid #3b82f6; padding:12px 14px; border-radius:4px; text-align:left; font-size:0.86em; color:#cbd5e1; line-height:1.5; margin-bottom:20px;">
-        <strong style="color:#60a5fa;">📘 Note de commandement :</strong> Votre bureau présidentiel est prêt. Vous pouvez désormais consulter l'état réel de la nation, gérer vos ministères et faire avancer le temps jour par jour.
-      </div>
       <button onclick="entrerDansLeBureau()" style="width:100%; background:#0f172a; border:1px solid #2563eb; color:#60a5fa; padding:12px; font-size:0.98em; font-weight:bold; border-radius:6px; cursor:pointer;">Continuer vers mon Bureau (Accueil)</button>
     </div>
   </div>`;
@@ -1787,7 +1732,21 @@ function entrerDansLeBureau() {
   sauvegarderPartie(true);
   actualiser();
 }
+function sauvegarderPartie(silencieux = false) {
+  localStorage.setItem('haiti2026_save', JSON.stringify({ G, DEPTS_INFO, indexCrise, dernierTrimestreTraite }));
+  if (!silencieux) msg("💾 <strong>Partie sauvegardée</strong> dans votre navigateur !");
+}
 
+function chargerPartie() {
+  const brut = localStorage.getItem('haiti2026_save');
+  if (!brut) return msg("❌ Aucune sauvegarde trouvée.", true);
+  const p = JSON.parse(brut);
+  Object.assign(G, p.G); Object.assign(DEPTS_INFO, p.DEPTS_INFO);
+  indexCrise = p.indexCrise || 0; dernierTrimestreTraite = p.dernierTrimestreTraite || 0;
+  document.getElementById('zone-modale').innerHTML = '';
+  msg("📂 <strong>Sauvegarde chargée !</strong> Reprise au Jour " + G.jour_total + ".");
+  actualiser();
+}
 
 function verifierFinDePartie() {
   let fin = null;
@@ -1811,5 +1770,63 @@ function verifierFinDePartie() {
 
 actualiser();
 afficherMenuPrincipal();
+function calculerDureeChantier(baseJours, ouvriersReq) {
+  const facteurChomage = G.taux_chomage >= 35 ? 0.85 : (G.taux_chomage >= 20 ? 1.0 : 1.2);
+  const facteurEco = (G.controle >= 50 && G.banques.fx <= 130) ? 0.9 : 1.15;
+  const facteurEngins = (G.gestion_min?.travaux?.spe_etat || 50) >= 50 ? 0.9 : 1.25;
+  const facteurStaff = (G.gestion_min?.travaux?.personnel || 3000) >= (ouvriersReq * 3) ? 0.95 : 1.15;
+  return Math.max(10, Math.round(baseJours * facteurChomage * facteurEco * facteurEngins * facteurStaff));
+}
 
+function renderTableauEntitesMin(min, titre, couleur = "#60a5fa") {
+  const liste = G.entites_min?.[min] || [];
+  if (liste.length === 0) return '';
+  const caisseLabel = ['travaux', 'education', 'social'].includes(min) ? 'MTPTC' : min.toUpperCase();
+  const lignes = liste.map(e => `<tr>
+    <td><small style="color:${couleur};">📍 ${e.dept}</small><br><b>${e.nom}</b></td>
+    <td style="text-align:right;">État : <b style="color:${e.etat<45?'#ef4444':(e.etat<70?'#fbbf24':'#10b981')};">${e.etat}%</b><br>
+    <button style="padding:3px 8px; font-size:0.78em; margin-top:2px;" ${e.etat>=100?'disabled':''} onclick="ameliorerEntiteMin('${min}','${e.id}')">${e.etat>=100?'✅ 100%':`Moderniser (${e.cout} Mds ${caisseLabel} | 30j)`}</button></td>
+  </tr>`).join('');
+  return `<div class="decision-card" style="margin-top:10px;"><div class="decision-titre" style="color:${couleur};">${titre}</div><table class="mini-tbl">${lignes}</table></div>`;
+}
 
+function renderJustice() {
+  const q = (G.files_ministeres?.justice || []).map(x => `⏳ ${x.libelle} (${x.jours}j)`).join(' | ') || "Aucune réforme en transit";
+  return `<div class="rapport-box" style="border-left-color:#a855f7;">
+    <div><strong>⚖ MINISTÈRE DE LA JUSTICE & INSTITUTIONS (MJSP/CEP)</strong> — Caisse : <b style="color:#10b981;">${G.caisses.justice.toFixed(1)} Milliards HTG</b> | État de droit : <b>${G.jus.etat_droit}%</b> | Détention préventive : <b style="color:#ef4444;">${G.jus.detention_prev}%</b></div>
+    <div style="font-size:0.82em; margin-top:4px; color:#cbd5e1;">⏱ <b>Réformes en cours (Fourgons cellulaires : ${G.gestion_min.justice.spe_etat}%) — Jugements automatiques hebdomadaires actifs :</b> ${q}</div>
+  </div>
+  <div class="ligne-decisions">
+    <div class="decision-card"><div class="decision-titre" style="color:#c084fc;">⚖ TRIBUNAUX, CSPJ & ANTI-CORRUPTION (ULCC)</div>
+      <div class="decision-desc">• CSPJ : <b>${G.jus.cspj_valide ? '✅ Installé' : '⚠️ En attente'}</b> | Détenus en attente : <b>${G.jus.detention_prev}%</b> (${G.pnh.detenus} détenus)</div>
+      <button class="btn-vert" onclick="actJus('cspj',1.2)">📜 Installer le CSPJ (-1.2 Mds HTG ➡ +8% État de droit, +5% Soutien Int. | 20j)</button>
+      <button class="btn-vert" onclick="actJus('aud',1.8)">⚖ Audiences d'Urgence (-1.8 Mds HTG ➡ -10% Détention prév., -1 400 détenus | 20j)</button>
+      <button class="btn-vert" onclick="actJus('ulcc',1.5)">🔍 Saisie Avoirs ULCC (-1.5 Mds HTG ➡ +3.2 Mds HTG Trésor, +6% Légitimité | 20j)</button>
+    </div>
+    <div class="decision-card"><div class="decision-titre" style="color:#10b981;">🗳 ÉLECTIONS GÉNÉRALES & DÉCRETS DE SÉCURITÉ</div>
+      <div class="decision-desc">• Parlement (30 Sénateurs / 119 Députés) : <b>${G.jus.parl_actif ? '✅ En session' : '🚫 Vacance législative'}</b></div>
+      <button class="btn-vert" onclick="actJus('elec',2.5)">🗳 Convoquer Élections Législatives CEP (-2.5 Mds HTG | Req: Contrôle ≥ 45% ➡ +15% Légitimité | 45j)</button>
+      <button class="btn-vert" onclick="actJus('loi',0)">🛡 Décret Anti-Gangs & Gel Avoirs Criminels (Gratuit ➡ +4% Contrôle, +5% État de droit)</button>
+    </div>
+  </div>` + renderGestionRhEtParc('justice', '#a855f7') + renderTableauEntitesMin('justice', '⚖ COURS DE JUSTICE, TRIBUNAUX & INSTITUTIONS DE CONTRÔLE (MJSP)', '#a855f7');
+}
+function afficherMenuPrincipal() {
+  const brut = localStorage.getItem('haiti2026_save');
+  let infoSave = "Aucune sauvegarde disponible";
+  if (brut) {
+    const p = JSON.parse(brut);
+    infoSave = `Jour ${p.G.jour_total}/1826 — ${p.G.date_texte} (Trésor : ${p.G.tresorerie.toFixed(1)} Mds HTG)`;
+  }
+  document.getElementById('zone-modale').innerHTML = `<div class="modal-overlay"><div class="modal-box" style="border-color:#d4af37; max-width:560px; text-align:center;">
+    <h1 style="color:#d4af37; margin:4px 0; font-size:1.7em;">🇭🇹 HAÏTI 2026 : LA TRANSITION</h1>
+    <p style="color:#94a3b8; font-size:0.92em; margin-bottom:20px;">Simulation Géopolitique, Économique et Institutionnelle</p>
+    <button class="btn-vert" style="font-size:1.05em; padding:12px; margin-bottom:10px;" onclick="afficherIntroduction()">🏛 NOUVELLE PARTIE</button>
+    <button class="btn-or" style="width:100%; font-size:1em; padding:12px; margin-bottom:10px;" ${brut ? '' : 'disabled'} onclick="chargerPartie()">📂 CHARGER LA PARTIE SAUVEGARDÉE<br><small style="font-weight:normal; color:#fef3c7;">${infoSave}</small></button>
+    <button style="width:100%; background:#7f1d1d; border-color:#ef4444; padding:10px;" ${brut ? '' : 'disabled'} onclick="supprimerSauvegarde()">🗑️ SUPPRIMER LA SAUVEGARDE</button>
+  </div></div>`;
+}
+
+function supprimerSauvegarde() {
+  localStorage.removeItem('haiti2026_save');
+  afficherMenuPrincipal();
+}
