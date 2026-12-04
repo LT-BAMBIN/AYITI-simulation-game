@@ -39,3 +39,88 @@ button:disabled { opacity: 0.4; cursor: not-allowed; background: #1e293b !import
 .icone-bat { font-size: 13px; pointer-events: none; text-anchor: middle; }
 .legende-carte { display: flex; gap: 12px; font-size: 0.78em; color: #cbd5e1; margin-top: 8px; justify-content: center; flex-wrap: wrap; }
 .log-box { max-height: 150px; overflow-y: auto; background: #0f172a; padding: 8px; border-radius: 6px; font-size: 0.82em; line-height: 1.5; border: 1px solid #1e293b; }
+/* === ADAPTATION MOBILE & TABLETTE (RESPONSIVE) === */
+@media (max-width: 768px) {
+  body {
+    margin: 4px auto;
+    padding: 6px;
+    font-size: 14px;
+  }
+
+  .header-haiti {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 10px;
+  }
+
+  .header-haiti > div:last-child {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .header-haiti button {
+    flex: 1;
+    padding: 8px 6px;
+    font-size: 0.8em;
+    text-align: center;
+  }
+
+  .menu-bar {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+    padding: 6px;
+  }
+
+  .menu-item {
+    min-width: 0;
+    padding: 8px;
+  }
+
+  .ligne-decisions {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+
+  .sous-onglets {
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .sous-onglets button {
+    width: 100%;
+    padding: 10px;
+    font-size: 0.85em;
+  }
+
+  .decision-card {
+    padding: 10px;
+    overflow-x: auto;
+  }
+
+  .mini-tbl {
+    font-size: 0.78em;
+  }
+
+  .mini-tbl td {
+    padding: 6px 4px;
+  }
+
+  button {
+    padding: 8px 10px;
+    font-size: 0.85em;
+  }
+
+  input[type="number"], select, input[type="text"] {
+    min-height: 32px;
+    font-size: 0.9em;
+  }
+
+  .modal-box {
+    width: 95%;
+    max-height: 90vh;
+    overflow-y: auto;
+    padding: 16px;
+  }
+}
