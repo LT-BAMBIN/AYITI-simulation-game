@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<title>Haïti 2026 : La Transition — Palais National</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- 1. EN-TÊTE PALAIS NATIONAL -->
+<div class="header-haiti">
+  <div style="display:flex; align-items:center; gap:12px;">
+    <div style="width:48px; height:32px; border-radius:4px; background: linear-gradient(to bottom, #00209F 50%, #D21034 50%); position:relative; flex-shrink:0;">
+      <div style="position:absolute; top:9px; left:16px; width:16px; height:14px; background:#FFFFFF; border-radius:2px; font-size:9px; line-height:14px; text-align:center;">🌴</div>
+    </div>
+    <div>
+      <div style="font-size:1.2em; font-weight:bold; color:#ffffff;">PALAIS NATIONAL — <span id="hdr-date">1er Octobre 2026</span></div>
+      <div style="font-size:0.82em; color:#d4af37; margin-top:2px;">
+        Jour <span id="hdr-jour">1</span> / 1826 | Budget : <strong id="hdr-bud">401.2 Mds HTG/an</strong> | Chantier : <strong id="hdr-chantier">Aucun</strong> | Formation : <strong id="hdr-form">Aucune</strong>
+      </div>
+    </div>
+  </div>
+  <div style="display:flex; gap:6px; flex-wrap:wrap;">
+    <button class="btn-or" onclick="avancerTemps(1)">⏩ +1j</button>
+    <button class="btn-or" onclick="avancerTemps(30)">⏩ +30j</button>
+    <button onclick="sauvegarderPartie()">💾 Sauver</button>
+    <button id="btn-hdr-charger" onclick="chargerPartie()">📂 Charger</button>
+    <button onclick="afficherMenuPrincipal()">🏠 Menu</button>
+  </div>
+</div>
+
+<!-- 2. BARRE DÉMOGRAPHIE & EMPLOI -->
+<div class="menu-bar" style="border-top: 2px solid #10b981; background:#0b1528; padding:6px 12px; font-size:0.85em; justify-content:space-between;">
+  <span>👥 <strong style="color:#10b981;">POPULATION (<span id="pop-tot">11.8</span> M) :</strong> Enfants : <b id="pop-enf">3.7</b>M | Jeunes : <b id="pop-jeu">2.3</b>M | Adultes : <b id="pop-adu">5.2</b>M | Aînés : <b id="pop-ain">0.6</b>M | Handicapés : <b id="pop-han">1.1</b>M</span>
+  <span>📊 <strong style="color:#60a5fa;">EMPLOI :</strong> Actifs : <b style="color:#10b981;" id="emp-act">62.0%</b> | Chômage : <b style="color:#ef4444;" id="emp-cho">38.0%</b></span>
+</div>
+
+<!-- 3. MENU DES 8 MINISTÈRES + VUE GLOBALE UNIFIÉE -->
+<div class="menu-bar" id="menu-ministeres">
+  <div class="menu-item actif" id="tab-accueil" onclick="ouvrirPage('accueil')"><div class="menu-top"><span>🏛 VUE GLOBALE</span></div><div class="menu-val">Cabinet & Carte</div></div>
+  <div class="menu-item" id="tab-finances" onclick="ouvrirPage('finances')"><div class="menu-top"><span>💰 FINANCES</span></div><div class="menu-val" id="m-tresor">15.0 Milliards HTG</div></div>
+  <div class="menu-item" id="tab-defense" onclick="ouvrirPage('defense')"><div class="menu-top"><span>🛡 DÉFENSE/PNH</span></div><div class="menu-val" id="m-controle">Caisse: 8.5 Mds HTG | 30%</div></div>
+  <div class="menu-item" id="tab-travaux" onclick="ouvrirPage('travaux')"><div class="menu-top"><span>🏗 TRAVAUX (MTPTC)</span></div><div class="menu-val" id="m-tp">Caisse: 7.0 Mds HTG | 0</div></div>
+  <div class="menu-item" id="tab-agriculture" onclick="ouvrirPage('agriculture')"><div class="menu-top"><span>🌾 AGRICULTURE</span></div><div class="menu-val" id="m-agr">Caisse: 4.5 Mds HTG | 44%</div></div>
+  <div class="menu-item" id="tab-education" onclick="ouvrirPage('education')"><div class="menu-top"><span>🎓 ÉDUCATION</span></div><div class="menu-val" id="m-edu">Caisse: 5.5 Mds HTG | 58%</div></div>
+  <div class="menu-item" id="tab-social" onclick="ouvrirPage('social')"><div class="menu-top"><span>🏥 SOCIAL & SANTÉ</span></div><div class="menu-val" id="m-leg">Caisse: 5.0 Mds HTG | 15%</div></div>
+  <div class="menu-item" id="tab-diplomatie" onclick="ouvrirPage('diplomatie')"><div class="menu-top"><span>🌍 DIPLOMATIE</span></div><div class="menu-val" id="m-dip">Caisse: 2.5 Mds HTG | 45%</div></div>
+  <div class="menu-item" id="tab-justice" onclick="ouvrirPage('justice')"><div class="menu-top"><span>⚖ JUSTICE & LOIS</span></div><div class="menu-val" id="m-ten">Caisse: 2.5 Mds HTG | 80/100</div></div>
+</div>
+
+<!-- 4. ZONE DE NOTIFICATION -->
+<div id="zone-msg" class="rapport-box" style="display:none; border-left-color:#10b981;"></div>
+
+<!-- 5. ZONE D'AFFICHAGE DU MINISTÈRE ACTIF -->
+<div id="contenu-principal"></div>
+
+<!-- 6. ZONE MODALE (MENU PRINCIPAL, INTRODUCTION, CRISES & FINS DE MANDAT) -->
+<div id="zone-modale"></div>
+
+<script src="data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
