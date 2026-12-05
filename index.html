@@ -5,11 +5,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>HAÏTI 2026 : LA TRANSITION — Simulation Présidentielle</title>
   <link rel="icon" href="data:,">
-  <link rel="stylesheet" href="style.css?v=4">
+  <link rel="stylesheet" href="style.css?v=10">
 </head>
 <body>
 
-  <!-- EN-TÊTE PRÉSIDENTIEL -->
+  <!-- ARRIÈRE-PLAN PLEIN ÉCRAN DYNAMIQUE -->
+  <img id="bg-ecran-jeu" src="images/fond_accueil.png" style="position:fixed; top:0; left:0; width:100vw; height:100vh; object-fit:contain; background:#060b14; opacity:0.35; z-index:-1; pointer-events:none;">
+
   <header class="header-haiti">
     <div style="display:flex; align-items:center; gap:12px;">
       <div style="display:flex; flex-direction:column; width:44px; height:28px; border-radius:3px; overflow:hidden; border:1px solid #475569; position:relative;">
@@ -35,13 +37,11 @@
     </div>
   </header>
 
-  <!-- BARRE DÉMOGRAPHIE & EMPLOI -->
   <div class="rapport-box" style="display:flex; justify-content:space-between; flex-wrap:wrap; padding:6px 14px; margin-bottom:6px; border-left-color:#10b981;">
     <span>👥 <b>POPULATION (<span id="pop-tot">11.8</span> M) :</b> Enfants : <b id="pop-enf">3.7</b>M | Jeunes : <b id="pop-jeu">2.3</b>M | Adultes : <b id="pop-adu">5.2</b>M | Aînés : <b id="pop-ain">0.6</b>M</span>
     <span>💼 <b>EMPLOI :</b> Actifs : <b id="emp-act" style="color:#10b981;">62.0%</b> | Chômage : <b id="emp-cho" style="color:#ef4444;">38.0%</b></span>
   </div>
 
-  <!-- NAVIGATION DES MINISTÈRES -->
   <nav class="menu-bar">
     <div class="menu-item actif" id="tab-accueil" onclick="ouvrirPage('accueil')">
       <div class="menu-top"><span>🏛 VUE GLOBALE</span></div>
@@ -81,18 +81,14 @@
     </div>
   </nav>
 
-  <!-- ZONE DE NOTIFICATION TEMPS RÉEL -->
   <div id="zone-msg" class="fenetre-info" style="display:none;"></div>
-
-  <!-- CONTENU DYNAMIQUE DU MINISTÈRE ACTIF -->
   <main id="contenu-principal"></main>
-
-  <!-- ZONE MODALE (MENU PRINCIPAL, INVESTITURE & CRISES) -->
   <div id="zone-modale"></div>
 
-  <!-- CHARGEMENT DES SCRIPTS (TOUJOURS JUSTE AVANT </body>) -->
-  <script src="data.js?v=4"></script>
-  <script src="notifications.js?v=4"></script>
-  <script src="app.js?v=4"></script>
+  <script src="data.js?v=10"></script>
+  <script src="notifications.js?v=10"></script>
+  <script src="haiti_depts.js?v=10"></script>
+  <script src="map.js?v=10"></script>
+  <script src="app.js?v=10"></script>
 </body>
 </html>

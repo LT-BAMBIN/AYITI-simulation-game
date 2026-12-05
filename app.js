@@ -171,56 +171,62 @@ function avancerTemps(jours) {
     ouvrirCriseTrimestrielle();
   }
 }
-function actualiser() {
-  G.tension = Math.max(0, Math.min(100, G.tension));
-  G.legitimite = Math.max(0, Math.min(100, G.legitimite));
-  G.controle = Math.max(0, Math.min(100, G.controle));
-  G.soutien_int = Math.max(0, Math.min(100, G.soutien_int));
+ function actualiser() {
+  if (!G.chantiers) G.chantiers = [];
+  if (!G.formations_en_cours) G.formations_en_cours = [];
+  if (!G.notifs_dip_actives) G.notifs_dip_actives = [];
+  if (!G.pop) G.pop = { total: 11.8, enfants: 3.7, jeunes: 2.3, adultes: 5.2, aines: 0.6 };
+  if (!G.bud) G.bud = { defense: 45, travaux: 65, agriculture: 35, education: 55, social: 50, diplomatie: 20, justice: 25, dette: 106.2 };
+  if (!G.caisses) G.caisses = { defense: 8.5, travaux: 7.0, agriculture: 4.5, education: 5.5, social: 5.0, diplomatie: 2.5, justice: 2.5 };
 
-  const budTotal = Math.round(Object.values(G.bud).reduce((a, b) => a + b, 0) * 10) / 10;
-  const popTot = Math.round((G.pop.enfants + G.pop.jeunes + G.pop.adultes + G.pop.vieux) * 10) / 10;
-
-  document.getElementById('hdr-date').innerText = G.date_texte;
-  document.getElementById('hdr-jour').innerText = G.jour_total;
+  document.getElementById('hdr-date').innerText = G.date_texte || "1er Octobre 2026";
+  document.getElementById('hdr-jour').innerText = G.jour_total || 1;
+  const budTotal = Object.values(G.bud).reduce((a, b) => a + b, 0).toFixed(1);
   document.getElementById('hdr-bud').innerText = budTotal + " Milliards HTG/an";
-  document.getElementById('hdr-chantier').innerText = G.chantier_actif + (G.chantier_jours > 0 ? ` (${G.chantier_jours}j)` : '');
-  document.getElementById('hdr-form').innerText = G.formation_active + (G.formation_jours > 0 ? ` (${G.formation_jours}j)` : '');
 
-  document.getElementById('pop-tot').innerText = popTot;
-  document.getElementById('pop-enf').innerText = G.pop.enfants;
-  document.getElementById('pop-jeu').innerText = G.pop.jeunes;
-  document.getElementById('pop-adu').innerText = G.pop.adultes;
-  document.getElementById('pop-ain').innerText = G.pop.vieux;
-  document.getElementById('emp-act').innerText = G.taux_travail.toFixed(1) + "%";
-  document.getElementById('emp-cho').innerText = G.taux_chomage.toFixed(1) + "%";
+  const enCours = G.chantiers.find(c => c.etat === 'en_cours');
+  document.getElementById('hdr-chantier').innerText = enCours ? `${enCours.nom} (${enCours.jRestants}j)` : "Aucun chantier";
+  document.getElementById('hdr-form').innerText = G.formations_en_cours.length > 0
+    ? `${G.formations_en_cours[0].cible} (${G.formations_en_cours[0].jRestants}j)`
+    : "Aucune";
 
-  document.getElementById('m-tresor').innerText = G.tresorerie.toFixed(1) + " Milliards HTG";
-  document.getElementById('m-controle').innerText = "Caisse: " + G.caisses.defense.toFixed(1) + " Mds | " + G.controle + "%";
-  document.getElementById('m-tp').innerText = "Caisse: " + G.caisses.travaux.toFixed(1) + " Mds | " + G.nb_chantiers_tp;
-  document.getElementById('m-agr').innerText = "Caisse: " + G.caisses.agriculture.toFixed(1) + " Mds | " + G.agr.autosuffisance + "%";
-  document.getElementById('m-edu').innerText = "Caisse: " + G.caisses.education.toFixed(1) + " Mds | " + G.edu.scol + "%";
-  document.getElementById('m-leg').innerText = "Caisse: " + G.caisses.social.toFixed(1) + " Mds | " + G.legitimite + "%";
-  document.getElementById('m-dip').innerText = "Caisse: " + G.caisses.diplomatie.toFixed(1) + " Mds | " + G.soutien_int + "%";
-  const nbNotifs = (G.notifs_dip_actives || []).length;
-const badgeDip = document.getElementById('badge-dip-notifs');
-if (badgeDip) badgeDip.innerText = nbNotifs > 0 ? `(${nbNotifs})` : '';
-  document.getElementById('m-ten').innerText = "Caisse: " + G.caisses.justice.toFixed(1) + " Mds | " + G.tension + "/100";
+  document.getElementById('pop-tot').innerText = (G.pop.total || 11.8).toFixed(2);
+  document.getElementById('pop-enf').innerText = (G.pop.enfants || 3.7).toFixed(2);
+  document.getElementById('pop-jeu').innerText = (G.pop.jeunes || 2.3).toFixed(2);
+  document.getElementById('pop-adu').innerText = (G.pop.adultes || 5.2).toFixed(2);
+  document.getElementById('pop-ain').innerText = (G.pop.aines || 0.6).toFixed(2);
+  document.getElementById('emp-act').innerText = (G.taux_travail || 62.0).toFixed(1) + "%";
+  document.getElementById('emp-cho').innerText = (G.taux_chomage || 38.0).toFixed(1) + "%";
 
-  const btnHdrCharger = document.getElementById('btn-hdr-charger');
-  if (btnHdrCharger) btnHdrCharger.disabled = (localStorage.getItem('haiti2026_save') === null);
+  document.getElementById('m-tresor').innerText = (G.tresorerie || 15.0).toFixed(1) + " Milliards HTG";
+  document.getElementById('m-controle').innerText = `Caisse: ${(G.caisses.defense || 0).toFixed(1)} Mds | ${G.controle || 30}%`;
+  document.getElementById('m-tp').innerText = `Caisse: ${(G.caisses.travaux || 0).toFixed(1)} Mds | ${G.chantiers.filter(c => c.etat === 'fini').length}`;
+  document.getElementById('m-agr').innerText = `Caisse: ${(G.caisses.agriculture || 0).toFixed(1)} Mds | ${G.agr?.autosuffisance || 44}%`;
+  document.getElementById('m-edu').innerText = `Caisse: ${(G.caisses.education || 0).toFixed(1)} Mds | ${G.edu?.scol || 58}%`;
+  document.getElementById('m-leg').innerText = `Caisse: ${(G.caisses.social || 0).toFixed(1)} Mds | ${G.legitimite || 15}%`;
+  document.getElementById('m-dip').innerText = `Caisse: ${(G.caisses.diplomatie || 0).toFixed(1)} Mds | ${G.soutien_int || 45}%`;
+  document.getElementById('m-ten').innerText = `Caisse: ${(G.caisses.justice || 0).toFixed(1)} Mds | ${G.tension || 80}/100`;
+
+  const nbNotifs = G.notifs_dip_actives.length;
+  const badgeDip = document.getElementById('badge-dip-notifs');
+  if (badgeDip) badgeDip.innerText = nbNotifs > 0 ? `(${nbNotifs})` : '';
+
+  const btnCharger = document.getElementById('btn-hdr-charger');
+  if (btnCharger) btnCharger.disabled = !localStorage.getItem('haiti2026_save');
 
   const zone = document.getElementById('contenu-principal');
   if (pageActuelle === 'accueil') zone.innerHTML = renderAccueil();
   else if (pageActuelle === 'finances') zone.innerHTML = renderFinances();
-  else if (pageActuelle === 'travaux') zone.innerHTML = renderTravaux();
   else if (pageActuelle === 'defense') zone.innerHTML = renderDefense();
+  else if (pageActuelle === 'travaux') zone.innerHTML = renderTravaux();
   else if (pageActuelle === 'agriculture') zone.innerHTML = renderAgriculture();
   else if (pageActuelle === 'education') zone.innerHTML = renderEducation();
   else if (pageActuelle === 'social') zone.innerHTML = renderSocial();
   else if (pageActuelle === 'diplomatie') zone.innerHTML = renderDiplomatie();
   else if (pageActuelle === 'justice') zone.innerHTML = renderJustice();
-}
 
+  if (typeof appliquerFondEcran === 'function') appliquerFondEcran();
+}
 function renderAccueil() {
   return `<div class="rapport-box" style="border-left-color:#d4af37;">
     <strong style="color:#d4af37;">📋 BRIEFING QUOTIDIEN DU CABINET MINISTÉRIEL</strong><br><br>
@@ -651,7 +657,17 @@ function realiserProjetIle(codeIle, idProj) {
   msg(`🏝 <b>PROJET INSULAIRE RÉALISÉ :</b> ${pr.nom} (-${pr.cout} Milliards HTG) !`);
   actualiser();
 }
-function renderTerritoire() {
+  function voirCoordsCarte(e) {
+  const svg = document.getElementById('svg-carte-haiti');
+  const txt = document.getElementById('info-coords-souris');
+  if (!svg || !txt) return;
+  const r = svg.getBoundingClientRect();
+  const x = Math.round(((e.clientX - r.left) / r.width) * 640);
+  const y = Math.round(((e.clientY - r.top) / r.height) * 390);
+  txt.innerText = `📍 Position exacte : [${x}, ${y}]`;
+}
+
+  function renderTerritoire() {
   const mapCodes = { ou:'ouest', ar:'arti', n:'nord', ne:'nordest', no:'nordouest', ce:'centre', su:'sud', ga:'grandanse', ni:'nippes', se:'sudest', gonave:'gonave', tortue:'tortue', vache:'vache', cayemites:'cayemites', navasse:'navasse' };
   const k = mapCodes[deptSelectionne], info = DEPTS_INFO[deptSelectionne];
   const totFadh = G.fadh.infanterie + G.fadh.genie + G.fadh.medical + G.fadh.aviation + G.fadh.marine + (G.fadh.civils || 0);
@@ -674,74 +690,21 @@ function renderTerritoire() {
     boutonsIleHtml = `<button class="btn-or" style="width:100%;margin-top:6px;" ${faitIle('navasse_souv')?'disabled':''} onclick="realiserProjetIle('navasse','navasse_souv')">🇭🇹 ${faitIle('navasse_souv')?'✅':'Déployer :'} Station scientifique & Souveraineté (1.5 Mds Diplomatie | -12% USA)</button>`;
   }
 
-  const nouvellesRoutesSvg = G.routes_construites.map(id => {
-    const pr = PROJETS_ROUTES.find(r => r.id === id);
-    return pr ? `<polyline points="${pr.pts}" fill="none" stroke="#38bdf8" stroke-width="3" />` : '';
-  }).join('');
-
-  let batimentsSvg = '';
-  Object.keys(COORDS_DEPTS).forEach(c => {
-    const pt = COORDS_DEPTS[c], d = DEPTS_INFO[c];
-    if (d.ecoles > 4800 || (c !== 'ou' && d.ecoles > 2000)) batimentsSvg += `<text x="${pt.x - 14}" y="${pt.y - 10}" class="icone-bat">🏫</text>`;
-    if (d.hopitaux > 40 || (c !== 'ou' && d.hopitaux > 16)) batimentsSvg += `<text x="${pt.x + 14}" y="${pt.y - 10}" class="icone-bat">🏥</text>`;
-    if (G.fadh.dep[mapCodes[c]] >= 150) batimentsSvg += `<text x="${pt.x}" y="${pt.y + 16}" class="icone-bat">🪖</text>`;
-  });
-
   const boutonsRoutes = PROJETS_ROUTES.map(pr => {
     const fait = G.routes_construites.includes(pr.id);
     return `<button class="btn-vert" ${fait ? 'disabled' : ''} onclick="construireRouteCarte('${pr.id}')">🛣 ${fait ? '✅ Inaugurée : ' : 'Construire : '} ${pr.nom} (${pr.cout} Milliards HTG)</button>`;
   }).join('');
-
   return `<div class="rapport-box" style="border-left-color:#d4af37; display:flex; justify-content:space-between; align-items:center;">
     <span><strong>🗺 CARTE GÉOGRAPHIQUE D'HAÏTI (10 DÉPARTEMENTS & 5 ÎLES)</strong> — Caisse MTPTC : <b style="color:#10b981;">${G.caisses.travaux.toFixed(1)} Milliards HTG</b></span>
     <button class="btn-or" onclick="ouvrirCriseTrimestrielle()">🚨 Crise & Bilan MEF</button>
   </div>
   <div class="ligne-decisions">
-    <div class="decision-card"><div class="decision-titre">Géographie, Îles Cliquables, Routes & Infrastructures</div>
-      <svg viewBox="0 0 640 390" style="width:100%; height:auto; background:#061224; border-radius:6px; border:1px solid #1e293b;">
-        <polygon points="435,45 640,45 640,390 400,390 415,315 430,220 440,125" fill="#0f172a" stroke="#334155" stroke-width="1"/>
-        <text x="535" y="190" fill="#475569" font-size="14" font-weight="bold" text-anchor="middle">RÉPUBLIQUE DOMINICAINE</text>
-        <polygon class="dept-poly ${deptSelectionne==='tortue'?'sel':''}" style="fill:${couleurCtrl(DEPTS_INFO.tortue.ctrl)}" points="215,16 285,13 290,26 220,28" onclick="choisirDept('tortue')"/>
-        <text x="252" y="10" class="dept-txt" style="font-size:9px;">Tortue (${DEPTS_INFO.tortue.ctrl}%)</text>
-        <polygon class="dept-poly ${deptSelectionne==='gonave'?'sel':''}" style="fill:${couleurCtrl(DEPTS_INFO.gonave.ctrl)}" points="200,188 278,180 286,204 220,210 194,198" onclick="choisirDept('gonave')"/>
-        <text x="240" y="198" class="dept-txt" style="font-size:9px;">Gonâve (${DEPTS_INFO.gonave.ctrl}%)</text>
-        <polygon class="dept-poly ${deptSelectionne==='vache'?'sel':''}" style="fill:${couleurCtrl(DEPTS_INFO.vache.ctrl)}" points="102,344 138,343 138,353 102,353" onclick="choisirDept('vache')"/>
-        <text x="120" y="364" class="dept-txt" style="font-size:9px;">Île-à-Vache (${DEPTS_INFO.vache.ctrl}%)</text>
-        <polygon class="dept-poly ${deptSelectionne==='cayemites'?'sel':''}" style="fill:${couleurCtrl(DEPTS_INFO.cayemites.ctrl)}" points="136,238 156,237 156,246 136,246" onclick="choisirDept('cayemites')"/>
-        <text x="145" y="233" class="dept-txt" style="font-size:8px;">Cayemites</text>
-        <polygon class="dept-poly ${deptSelectionne==='navasse'?'sel':''}" style="fill:${couleurCtrl(DEPTS_INFO.navasse.ctrl)}" points="8,230 22,230 22,240 8,240" onclick="choisirDept('navasse')"/>
-        <text x="24" y="226" class="dept-txt" style="font-size:8px;">Navasse</text>
-        <polygon class="dept-poly ${deptSelectionne==='no'?'sel':''}" style="fill:${couleurCtrl(DEPTS_INFO.no.ctrl)}" points="148,55 185,40 280,36 285,82 225,95 162,82" onclick="choisirDept('no')"/>
-        <polygon class="dept-poly ${deptSelectionne==='n'?'sel':''}" style="fill:${couleurCtrl(DEPTS_INFO.n.ctrl)}" points="280,36 335,42 372,54 365,105 285,82" onclick="choisirDept('n')"/>
-        <polygon class="dept-poly ${deptSelectionne==='ne'?'sel':''}" style="fill:${couleurCtrl(DEPTS_INFO.ne.ctrl)}" points="372,54 438,56 440,125 365,105" onclick="choisirDept('ne')"/>
-        <polygon class="dept-poly ${deptSelectionne==='ar'?'sel':''}" style="fill:${couleurCtrl(DEPTS_INFO.ar.ctrl)}" points="225,95 285,82 365,105 352,192 272,185 258,145 232,120" onclick="choisirDept('ar')"/>
-        <polygon class="dept-poly ${deptSelectionne==='ce'?'sel':''}" style="fill:${couleurCtrl(DEPTS_INFO.ce.ctrl)}" points="365,105 440,125 430,220 352,192" onclick="choisirDept('ce')"/>
-        <polygon class="dept-poly ${deptSelectionne==='ou'?'sel':''}" style="fill:${couleurCtrl(DEPTS_INFO.ou.ctrl)}" points="272,185 352,192 430,220 422,276 268,272 292,238 242,255 245,270 268,272" onclick="choisirDept('ou')"/>
-        <polygon class="dept-poly ${deptSelectionne==='se'?'sel':''}" style="fill:${couleurCtrl(DEPTS_INFO.se.ctrl)}" points="268,272 422,276 415,315 340,322 260,316" onclick="choisirDept('se')"/>
-        <polygon class="dept-poly ${deptSelectionne==='ni'?'sel':''}" style="fill:${couleurCtrl(DEPTS_INFO.ni.ctrl)}" points="162,255 242,255 268,272 260,295 162,290" onclick="choisirDept('ni')"/>
-        <polygon class="dept-poly ${deptSelectionne==='ga'?'sel':''}" style="fill:${couleurCtrl(DEPTS_INFO.ga.ctrl)}" points="22,265 65,250 162,255 162,290 25,294" onclick="choisirDept('ga')"/>
-        <polygon class="dept-poly ${deptSelectionne==='su'?'sel':''}" style="fill:${couleurCtrl(DEPTS_INFO.su.ctrl)}" points="25,294 162,290 260,295 260,316 140,338 55,332 22,312" onclick="choisirDept('su')"/>
-        <polyline class="route-nat" points="332,248 282,165 278,112 328,58"/>
-        <polyline class="route-nat" points="332,248 210,275 125,318 45,278"/>
-        <polyline class="route-nat" points="332,248 388,165 328,58"/>
-        <polyline class="route-nat" points="332,248 338,302"/>
-        ${nouvellesRoutesSvg}
-        <text x="332" y="245" class="icone-bat">🏛</text>
-        <text x="328" y="56" class="icone-bat">🏰</text>
-        <text x="392" y="165" class="icone-bat">⚡</text>
-        ${batimentsSvg}
-        <text x="218" y="68" class="dept-txt">N-Ouest (${DEPTS_INFO.no.ctrl}%)</text>
-        <text x="326" y="76" class="dept-txt">Nord (${DEPTS_INFO.n.ctrl}%)</text>
-        <text x="405" y="96" class="dept-txt">N-Est (${DEPTS_INFO.ne.ctrl}%)</text>
-        <text x="298" y="148" class="dept-txt">Artibonite (${DEPTS_INFO.ar.ctrl}%)</text>
-        <text x="392" y="185" class="dept-txt">Centre (${DEPTS_INFO.ce.ctrl}%)</text>
-        <text x="355" y="248" class="dept-txt">Ouest (${DEPTS_INFO.ou.ctrl}%)</text>
-        <text x="338" y="302" class="dept-txt">Sud-Est (${DEPTS_INFO.se.ctrl}%)</text>
-        <text x="212" y="278" class="dept-txt">Nippes (${DEPTS_INFO.ni.ctrl}%)</text>
-        <text x="92" y="276" class="dept-txt">Grand'Anse (${DEPTS_INFO.ga.ctrl}%)</text>
-        <text x="145" y="318" class="dept-txt">Sud (${DEPTS_INFO.su.ctrl}%)</text>
+    <div class="decision-card">
+      <div class="decision-titre">Géographie, Îles Cliquables, Routes & Infrastructures</div>
+      <svg viewBox="0 0 640 390" style="width:100%; height:auto; background:#0369a1; border-radius:6px; border:1px solid #1e293b;">
+        ${typeof genererSvgHorsLigneGeoJson === 'function' ? genererSvgHorsLigneGeoJson() : ''}
       </svg>
-      <div class="legende-carte"><span><b style="color:#facc15;">---</b> RN1-RN4</span><span><b style="color:#38bdf8;">━━</b> Nouvelles Routes</span><span>🏫 Écoles</span><span>🏥 Santé</span><span>🪖 Garnison</span></div>
+      <div class="legende-carte"><span><b style="color:#15803d;">●</b> ≥60% Contrôle</span><span><b style="color:#b45309;">●</b> 35-59%</span><span><b style="color:#991b1b;">●</b> &lt;35%</span></div>
       <div style="margin-top:8px;">${boutonsRoutes}</div>
     </div>
     <div class="decision-card">
@@ -760,6 +723,7 @@ function renderTerritoire() {
   </div>
   <div class="decision-card"><div class="decision-titre" style="color:#94a3b8; font-size:0.9em;">📜 ARCHIVES DU PALAIS (JOURNAL HISTORIQUE)</div><div class="log-box">${logsHtml}</div></div>`;
 }
+
 function renderDefense() {
   const totFadh = G.fadh.infanterie + G.fadh.genie + G.fadh.medical + G.fadh.aviation + G.fadh.marine + (G.fadh.civils || 0);
   const depFadh = Object.values(G.fadh.dep).reduce((a, b) => a + b, 0);
@@ -1644,16 +1608,16 @@ function repondreNotifDip(id, choix) {
   }
   actualiser();
 }
-
-function renderDiplomatie() {
+ function renderDiplomatie() {
   const q = (G.files_ministeres?.diplomatie || []).map(x => `⏳ ${x.libelle} (${x.jours}j)`).join(' | ') || "Aucune mission en cours";
-  let navDip = `<div class="rapport-box" style="border-left-color:#06b6d4;">
+  let navDip = `<div class="fond-diplomatie">
+  <div class="rapport-box" style="border-left-color:#06b6d4;">
     <div><strong>🌍 MINISTÈRE DES AFFAIRES ÉTRANGÈRES (MAE)</strong> — Caisse : <b style="color:#10b981;">${G.caisses.diplomatie.toFixed(1)} Milliards HTG</b> | Soutien Int. : <b>${G.soutien_int}%</b> | MMAS : <b>${G.dip.mmas}</b> | Dons cumulés : <b>${G.dip.dons_cumules.toFixed(1)} Mds HTG</b></div>
     <div style="font-size:0.82em; margin-top:4px; color:#cbd5e1;">⏱ <b>Missions & Négociations (Flotte blindée MAE : ${G.gestion_min.diplomatie.spe_etat}%) :</b> ${q}</div>
   </div>
   <div class="sous-onglets">
     <button class="${sousOngletDip==='allies'?'actif':''}" onclick="sousOngletDip='allies';actualiser()">🏛 AMBASSADES PAR CONTINENT (OUVERTES & À OUVRIR)</button>
-    <button class="${sousOngletDip==='orgs'?'actif':''}" onclick="sousOngletDip='orgs';actualiser()">🌐 ORGANISATIONS INT., CONTRATS & APPELS D'OFFRES / DONS</button>
+    <button class="${sousOngletDip==='orgs'?'actif':''}" onclick="sousOngletDip='orgs';actualiser()">🌐 ORGANISATIONS INT., CONTRATS & APPELS D'OFFRES / DONS (${(G.notifs_dip_actives || []).length})</button>
   </div>`;
 
   if (sousOngletDip === 'allies') {
@@ -1681,10 +1645,11 @@ function renderDiplomatie() {
     }).join('');
 
     return navDip + `<div class="ligne-decisions">${cartesContinents}</div>
-      <div class="decision-card" style="margin-top:10px;"><div class="decision-titre" style="color:#d4af37;">👔 CORPS DIPLOMATIQUE & AMBASSADEURS D'HAÏTI</div><table class="mini-tbl">${lignesDiplos}</table></div>` + renderGestionRhEtParc('diplomatie', '#06b6d4');
-  }else {
+      <div class="decision-card" style="margin-top:10px;"><div class="decision-titre" style="color:#d4af37;">👔 CORPS DIPLOMATIQUE & AMBASSADEURS D'HAÏTI</div><table class="mini-tbl">${lignesDiplos}</table></div>` + renderGestionRhEtParc('diplomatie', '#06b6d4') + `</div>`;
+  }
+    else {
     const notifsHtml = (G.notifs_dip_actives || []).map(n => `
-      <div style="background:#0f172a; border:1px solid #334155; border-left:4px solid #fbbf24; border-radius:6px; padding:10px; margin-bottom:10px;">
+      <div style="background:rgba(15, 23, 42, 0.92); border:1px solid #334155; border-left:4px solid #fbbf24; border-radius:6px; padding:10px; margin-bottom:10px;">
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
           <strong style="color:#d4af37;">📩 ${n.num} — ${n.emetteur} (${n.domaine})</strong>
           <span style="font-size:0.78em; color:#ef4444; font-weight:bold;">⏳ Expire dans ${n.joursRestants}j (${n.urgence})</span>
@@ -1698,7 +1663,7 @@ function renderDiplomatie() {
           <button style="flex:1; background:#7f1d1d; border-color:#ef4444;" onclick="repondreNotifDip('${n.id}','refuse')">2. REFUSER</button>
           <button class="btn-or" style="flex:1;" onclick="repondreNotifDip('${n.id}','negocier')">3. OUVRIR DES NÉGOCIATIONS</button>
         </div>
-      </div>`).join('') || `<div style="color:#94a3b8; font-size:0.85em; padding:8px;">Aucune dépêche diplomatique en attente. Avancez le temps (+7j / +30j) pour recevoir les propositions des partenaires internationaux.</div>`;
+      </div>`).join('') || `<div style="color:#94a3b8; font-size:0.85em; padding:8px;">Aucune dépêche diplomatique en attente. Avancez le temps (+7j / +30j / +90j) pour recevoir les propositions des partenaires internationaux.</div>`;
 
     const lignesOrgs = (G.organisations_int || []).map(o => `<tr>
       <td><b>🌐 ${o.nom}</b> (Influence : <b>${o.relation}%</b>)<br><small style="color:#10b981;">✅ ${o.av}</small> | <small style="color:#f87171;">⚠️ ${o.cons}</small></td>
@@ -1722,9 +1687,10 @@ function renderDiplomatie() {
       <div class="decision-card"><div class="decision-titre" style="color:#10b981;">🎁 APPELS D'OFFRES & DONS INTERNATIONAUX DISPONIBLES</div>
         <table class="mini-tbl">${lignesAo}</table>
       </div>
-    </div>` + renderGestionRhEtParc('diplomatie', '#06b6d4');
+    </div>` + renderGestionRhEtParc('diplomatie', '#06b6d4') + `</div>`;
   }
 }
+
 function affecterAmbassadeur(dipId) {
   const d = G.corps_diplomatique.find(x => x.id === dipId);
   const ambId = document.getElementById('sel-dip-' + dipId)?.value;
@@ -1798,12 +1764,13 @@ function afficherIntroduction(diff = 'facile') {
   Object.assign(G, JSON.parse(JSON.stringify(ETAT_INITIAL_G)));
   Object.assign(DEPTS_INFO, JSON.parse(JSON.stringify(ETAT_INITIAL_DEPTS)));
   G.difficulte = choixDiff;
-    if (choixDiff === 'facile') { G.tresorerie = 20.0; G.tension = 50; }
+  G.notifs_dip_actives = [];
+  G.notifs_dip_traitees = [];
+  if (choixDiff === 'facile') { G.tresorerie = 20.0; G.tension = 50; }
   else if (choixDiff === 'normal') { G.tresorerie = 15.0; G.tension = 70; }
   else if (choixDiff === 'difficile') { G.tresorerie = 10.0; G.tension = 88; }
   if (G.brh_comptes && G.brh_comptes[0]) G.brh_comptes[0].solde = G.tresorerie;
-    G.notifs_dip_actives = [];
-  G.notifs_dip_traitees = [];
+
   indexCrise = 0; dernierTrimestreTraite = 0; pageActuelle = 'accueil';
   const zMsg = document.getElementById('zone-msg');
   if (zMsg) zMsg.style.display = 'none';
@@ -1811,8 +1778,8 @@ function afficherIntroduction(diff = 'facile') {
   actualiser();
 
   document.getElementById('zone-modale').innerHTML = `
-  <div class="modal-overlay" style="background:#050b14; flex-direction:column;">
-    <div id="ecran-contexte" style="max-width:740px; width:92%; background:#0b1322; border:1px solid #d4af37; border-radius:10px; padding:34px 28px; text-align:center; box-shadow:0 20px 50px rgba(0,0,0,0.85); transition:opacity 0.3s;">
+    <div class="modal-overlay fond-menu" style="flex-direction:column;">
+    <div id="ecran-contexte" style="max-width:740px; width:92%; background:rgba(11, 19, 34, 0.90); border:1px solid #d4af37; border-radius:10px; padding:34px 28px; text-align:center; box-shadow:0 20px 50px rgba(0,0,0,0.85); transition:opacity 0.3s;">
       <h1 style="color:#ffffff; margin:0 0 6px 0; font-size:2em; letter-spacing:1px;">🇭🇹 HAÏTI 2026 : LA TRANSITION</h1>
       <div style="color:#d4af37; font-size:0.85em; font-weight:bold; letter-spacing:1.2px; margin-bottom:18px;">CONTEXTE HISTORIQUE &amp; PRISE DE POUVOIR</div>
       <p style="color:#cbd5e1; font-size:0.95em; line-height:1.65; text-align:left; margin:0 0 26px 0;">
@@ -1820,7 +1787,7 @@ function afficherIntroduction(diff = 'facile') {
       </p>
       <button onclick="afficherDiscoursInvestiture()" style="width:100%; background:#0f172a; border:1px solid #2563eb; color:#60a5fa; padding:12px; font-size:0.98em; font-weight:bold; border-radius:6px; cursor:pointer;">Prendre mes fonctions</button>
     </div>
-    <div id="ecran-discours" style="display:none; max-width:660px; width:90%; background:#0b1322; border:1px solid #d4af37; border-radius:10px; padding:26px; margin-top:-45px; z-index:10; box-shadow:0 25px 60px rgba(0,0,0,0.95);">
+    <div id="ecran-discours" style="display:none; max-width:660px; width:90%; background:rgba(11, 19, 34, 0.94); border:1px solid #d4af37; border-radius:10px; padding:26px; margin-top:-45px; z-index:10; box-shadow:0 25px 60px rgba(0,0,0,0.95);">
       <div style="color:#d4af37; font-weight:bold; font-size:1.05em; margin-bottom:8px;">🎙️ DISCOURS D'INVESTITURE OFFICIEL — Palais National (1er Octobre 2026)</div>
       <p style="color:#e2e8f0; font-style:italic; font-size:0.95em; line-height:1.6; text-align:left; margin:0 0 18px 0;">
         « Peuple haïtien, l'heure n'est plus aux promesses mais aux actes. Dès cette minute, j'installe mon cabinet de crise. Chaque gourde du budget sera contrôlée, chaque infrastructure stratégique sera défendue, et nous rendrons à Haïti sa souveraineté et sa dignité. »
@@ -1829,7 +1796,6 @@ function afficherIntroduction(diff = 'facile') {
     </div>
   </div>`;
 }
-
 function afficherDiscoursInvestiture() {
   const ctx = document.getElementById('ecran-contexte');
   const disc = document.getElementById('ecran-discours');
@@ -1913,7 +1879,20 @@ function validerChoixCrise(idx) {
   sauvegarderPartie(true);
   verifierFinDePartie();
 }
+function appliquerFondEcran() {
+  const bg = document.getElementById('bg-ecran-jeu');
+  if (!bg) return;
 
+  if (pageActuelle === 'diplomatie') {
+    bg.src = 'images/fond_diplomatie.jpg';
+    bg.style.objectFit = 'cover';
+    bg.style.opacity = '0.35';
+  } else {
+    bg.src = 'images/fond_accueil.png';
+    bg.style.objectFit = 'contain';
+    bg.style.opacity = '0.35';
+  }
+}
 actualiser();
 afficherMenuPrincipal();
 function calculerDureeChantier(baseJours, ouvriersReq) {
@@ -1956,30 +1935,31 @@ function renderJustice() {
     </div>
   </div>` + renderGestionRhEtParc('justice', '#a855f7') + renderTableauEntitesMin('justice', '⚖ COURS DE JUSTICE, TRIBUNAUX & INSTITUTIONS DE CONTRÔLE (MJSP)', '#a855f7');
 }
-function afficherMenuPrincipal() {
+  function afficherMenuPrincipal() {
   const brut = localStorage.getItem('haiti2026_save');
   let infoSave = "Aucune sauvegarde disponible";
   if (brut) {
     const p = JSON.parse(brut);
     infoSave = `Jour ${p.G.jour_total}/1826 — ${p.G.date_texte} (Trésor : ${p.G.tresorerie.toFixed(1)} Mds HTG)`;
   }
-  document.getElementById('zone-modale').innerHTML = `<div class="modal-overlay"><div class="modal-box" style="border-color:#d4af37; max-width:560px; text-align:center;">
-    <h1 style="color:#d4af37; margin:4px 0; font-size:1.7em;">🇭🇹 HAÏTI 2026 : LA TRANSITION</h1>
-    <p style="color:#94a3b8; font-size:0.92em; margin-bottom:20px;">Simulation Géopolitique, Économique et Institutionnelle</p>
-        <div style="margin-bottom:14px; background:#0f172a; padding:10px; border-radius:6px; border:1px solid #334155;">
-      <label style="color:#fbbf24; font-size:0.85em; font-weight:bold; display:block; margin-bottom:5px;">🎚 NIVEAU DE DIFFICULTÉ DIPLOMATIQUE :</label>
-      <select id="in-diff-jeu" style="width:100%; background:#1e293b; color:#fff; border:1px solid #475569; padding:7px; border-radius:4px;">
-        <option value="facile">🟢 FACILE — Délais souples & Appui international élevé</option>
-        <option value="normal">🟡 NORMAL — Exigences institutionnelles standard</option>
-        <option value="difficile">🔴 DIFFICILE — Conditions strictes & Délais réduits</option>
-      </select>
+  document.getElementById('zone-modale').innerHTML = `<div class="modal-overlay fond-menu">
+    <div class="modal-box" style="border-color:#d4af37; max-width:560px; text-align:center; background:rgba(11, 19, 34, 0.88);">
+      <h1 style="color:#d4af37; margin:4px 0; font-size:1.7em;">🇭🇹 HAÏTI 2026 : LA TRANSITION</h1>
+      <p style="color:#94a3b8; font-size:0.92em; margin-bottom:16px;">Simulation Géopolitique, Économique et Institutionnelle</p>
+      <div style="margin-bottom:14px; background:#0f172a; padding:10px; border-radius:6px; border:1px solid #334155;">
+        <label style="color:#fbbf24; font-size:0.85em; font-weight:bold; display:block; margin-bottom:5px;">🎚 NIVEAU DE DIFFICULTÉ :</label>
+        <select id="in-diff-jeu" style="width:100%; background:#1e293b; color:#fff; border:1px solid #475569; padding:7px; border-radius:4px;">
+          <option value="facile">🟢 FACILE — 20 Mds HTG | Tension 50 | Aides 80% (60j / 15j)</option>
+          <option value="normal">🟡 NORMAL — 15 Mds HTG | Tension 70 | Aides 50% (30j / 30j)</option>
+          <option value="difficile">🔴 DIFFICILE — 10 Mds HTG | Tension 88 | Aides 25% (10-15j / 90j)</option>
+        </select>
+      </div>
+      <button class="btn-vert" style="font-size:1.05em; padding:12px; margin-bottom:10px;" onclick="afficherIntroduction(document.getElementById('in-diff-jeu')?.value || 'facile')">🏛 NOUVELLE PARTIE</button>
+      <button class="btn-or" style="width:100%; font-size:1em; padding:12px; margin-bottom:10px;" ${brut ? '' : 'disabled'} onclick="chargerPartie()">📂 CHARGER LA PARTIE SAUVEGARDÉE<br><small style="font-weight:normal; color:#fef3c7;">${infoSave}</small></button>
+      <button style="width:100%; background:#7f1d1d; border-color:#ef4444; padding:10px;" ${brut ? '' : 'disabled'} onclick="supprimerSauvegarde()">🗑️ SUPPRIMER LA SAUVEGARDE</button>
     </div>
-    <button class="btn-vert" style="font-size:1.05em; padding:12px; margin-bottom:10px;" onclick="afficherIntroduction(document.getElementById('in-diff-jeu')?.value || 'facile')">🏛 NOUVELLE PARTIE</button>
-    <button class="btn-or" style="width:100%; font-size:1em; padding:12px; margin-bottom:10px;" ${brut ? '' : 'disabled'} onclick="chargerPartie()">📂 CHARGER LA PARTIE SAUVEGARDÉE<br><small style="font-weight:normal; color:#fef3c7;">${infoSave}</small></button>
-    <button style="width:100%; background:#7f1d1d; border-color:#ef4444; padding:10px;" ${brut ? '' : 'disabled'} onclick="supprimerSauvegarde()">🗑️ SUPPRIMER LA SAUVEGARDE</button>
-  </div></div>`;
+  </div>`;
 }
-
 function supprimerSauvegarde() {
   localStorage.removeItem('haiti2026_save');
   afficherMenuPrincipal();
