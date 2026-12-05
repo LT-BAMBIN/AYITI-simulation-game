@@ -4,11 +4,11 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>HAÏTI 2026 : LA TRANSITION — Simulation Présidentielle</title>
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="style.css?v=3">
 </head>
 <body>
 
-  <!-- EN-TÊTE PRÉSIDENTIEL (.header-haiti) -->
+  <!-- EN-TÊTE PRÉSIDENTIEL -->
   <header class="header-haiti">
     <div style="display:flex; align-items:center; gap:12px;">
       <div style="display:flex; flex-direction:column; width:44px; height:28px; border-radius:3px; overflow:hidden; border:1px solid #475569; position:relative;">
@@ -25,7 +25,6 @@
     </div>
 
     <div style="display:flex; gap:5px; flex-wrap:wrap;">
-      <button class="btn-or" onclick="avancerTemps(1)">⏩ +1j</button>
       <button class="btn-or" onclick="avancerTemps(7)">⏩ +7j</button>
       <button class="btn-or" onclick="avancerTemps(30)">⏩ +30j</button>
       <button class="btn-or" onclick="avancerTemps(90)">⏩ +90j</button>
@@ -41,7 +40,7 @@
     <span>💼 <b>EMPLOI :</b> Actifs : <b id="emp-act" style="color:#10b981;">62.0%</b> | Chômage : <b id="emp-cho" style="color:#ef4444;">38.0%</b></span>
   </div>
 
-  <!-- NAVIGATION DES MINISTÈRES (.menu-bar) -->
+  <!-- NAVIGATION DES MINISTÈRES -->
   <nav class="menu-bar">
     <div class="menu-item actif" id="tab-accueil" onclick="ouvrirPage('accueil')">
       <div class="menu-top"><span>🏛 VUE GLOBALE</span></div>
@@ -72,7 +71,7 @@
       <div class="menu-val" id="m-leg">Caisse: 5.0 Mds | 15%</div>
     </div>
     <div class="menu-item" id="tab-diplomatie" onclick="ouvrirPage('diplomatie')">
-      <div class="menu-top"><span>🌍 DIPLOMATIE</span></div>
+      <div class="menu-top"><span>🌍 DIPLOMATIE <span id="badge-dip-notifs" style="color:#fbbf24;"></span></span></div>
       <div class="menu-val" id="m-dip">Caisse: 2.5 Mds | 45%</div>
     </div>
     <div class="menu-item" id="tab-justice" onclick="ouvrirPage('justice')">
@@ -81,7 +80,7 @@
     </div>
   </nav>
 
-  <!-- ZONE DE NOTIFICATION TEMPS RÉEL (.fenetre-info) -->
+  <!-- ZONE DE NOTIFICATION TEMPS RÉEL -->
   <div id="zone-msg" class="fenetre-info" style="display:none;"></div>
 
   <!-- CONTENU DYNAMIQUE DU MINISTÈRE ACTIF -->
@@ -92,6 +91,7 @@
 
   <!-- CHARGEMENT DES SCRIPTS -->
   <script src="data.js"></script>
-  <script src="app.js"></script>
+  <script src="notifications.js"></script>
+  <script src="app.js?v=3"></script>
 </body>
 </html>

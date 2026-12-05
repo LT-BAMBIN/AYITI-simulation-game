@@ -160,17 +160,15 @@ function avancerTemps(jours) {
       }
     });
   }
-
-  const trimActuel = Math.floor((G.jour_total - 1) / 90);
+   const trimActuel = Math.floor((G.jour_total - 1) / 60);
+  actualiser();
+  msg(`⏩ <strong>+${jours} jour(s) écoulé(s)</strong> — Nouvelle date : <b>${G.date_texte}</b> (Jour ${G.jour_total}/1826).`);
+  sauvegarderPartie(true);
+  verifierFinDePartie();
   if (trimActuel > dernierTrimestreTraite) {
     dernierTrimestreTraite = trimActuel;
     ouvrirCriseTrimestrielle();
-  } else {
-    msg(`⏩ <strong>+${jours} jour(s) écoulé(s)</strong> (${G.date_texte}). Prochain bilan MEF dans ${90 - ((G.jour_total - 1) % 90)} jours.`);
   }
-  actualiser();
-  sauvegarderPartie(true);
-  verifierFinDePartie();
 }
 function actualiser() {
   G.tension = Math.max(0, Math.min(100, G.tension));
@@ -1726,11 +1724,12 @@ function afficherDiscoursInvestiture() {
   if (ctx) { ctx.style.opacity = '0.28'; ctx.style.pointerEvents = 'none'; }
   if (disc) disc.style.display = 'block';
 }
-
 function entrerDansLeBureau() {
   document.getElementById('zone-modale').innerHTML = '';
-  sauvegarderPartie(true);
+  const zMsg = document.getElementById('zone-msg');
+  if (zMsg) { zMsg.innerHTML = ''; zMsg.style.display = 'none'; }
   actualiser();
+  sauvegarderPartie(true);
 }
 function sauvegarderPartie(silencieux = false) {
   localStorage.setItem('haiti2026_save', JSON.stringify({ G, DEPTS_INFO, indexCrise, dernierTrimestreTraite }));
@@ -1766,6 +1765,41 @@ function verifierFinDePartie() {
       <button class="btn-vert" style="width:auto;" onclick="location.reload()">🔄 Nouvelle Partie</button>
     </div></div>`;
   }
+}
+function ouvrirCriseTrimestrielle() {
+  const liste = (typeof CRISES_TRIM !== 'undefined' && CRISES_TRIM.length > 0) ? CRISES_TRIM : [
+    {
+      titre: "🚨 ALERTE EXÉCUTIVE : TENSION SUR LES CARBURANTS & DOUANES",
+      texte: "Les transporteurs réclament une sécurisation immédiate des axes routiers et une baisse des taxes douanières.",
+      choix: [
+        { t: "1. Déployer une escorte PNH/FAd'H sur les axes", d: "-1.5 Mds HTG Trésor, +4% Contrôle, -4 Tension", fn: () => { G.tresorerie -= 1.5; G.controle += 4; G.tension -= 4; } },
+        { t: "2. Subventionner temporairement le transport public", d: "-2.5 Mds HTG Trésor, +5% Légitimité", fn: () => { G.tresorerie -= 2.5; G.legitimite += 5; } }
+      ]
+    }
+  ];
+  const c = liste[indexCrise % liste.length];
+  let choixHtml = c.choix.map((ch, idx) => `<div class="choix-crise" onclick="validerChoixCrise(${idx})"><strong style="color:#60a5fa;">${ch.t}</strong><br><small style="color:#cbd5e1;">${ch.d}</small></div>`).join('');
+  document.getElementById('zone-modale').innerHTML = `<div class="modal-overlay"><div class="modal-box"><div style="color:#d4af37;font-weight:bold;font-size:1.15em;margin-bottom:8px;">${c.titre}</div><p style="line-height:1.5;margin-bottom:15px;">${c.texte}</p>${choixHtml}</div></div>`;
+}
+
+function validerChoixCrise(idx) {
+  const liste = CRISES_TRIM || [];
+  if (liste.length > 0) liste[indexCrise % liste.length].choix[idx].fn();
+  indexCrise++;
+  const budAnnuel = Math.round(Object.values(G.bud).reduce((a, b) => a + b, 0) * 10) / 10;
+  const entreeDouanes = Math.round(65.7 * (G.controle / 100) * 10) / 10;
+  const entreeContrats = Math.round((G.contrats_eco || []).filter(c => c.actif).reduce((a, c) => a + c.benefTrim, 0) * 10) / 10;
+  const entreeEntreprises = Math.round((G.entreprises_etat || []).reduce((a, e) => a + e.benefTrim, 0) * 10) / 10;
+  const dons = G.politique_monetaire?.reseau === 'SWIFT' ? Math.round(22.45 * (G.soutien_int / 100) * 10) / 10 : 4.5;
+  const fixes = Math.round((budAnnuel / 4) * 0.58 * 10) / 10;
+  const solde = Math.round((entreeDouanes + entreeContrats + entreeEntreprises + dons - fixes) * 10) / 10;
+  G.tresorerie = Math.round((G.tresorerie + solde) * 10) / 10;
+
+  enregistrerFlux(solde >= 0 ? 'entree' : 'sortie', `Bilan Périodique MEF`, Math.abs(solde));
+  document.getElementById('zone-modale').innerHTML = `<div class="modal-overlay"><div class="modal-box" style="border-color:#10b981;"><div style="color:#10b981;font-weight:bold;font-size:1.15em;margin-bottom:10px;">📉 BILAN COMPTABLE (MEF / BRH)</div><div style="background:#0f172a;padding:12px;border-radius:6px;line-height:1.7;margin-bottom:15px;">• Recettes DGI & Douanes (${G.controle}%) : <b style="color:#10b981;">+${entreeDouanes} Milliards HTG</b><br>• Contrats & Entités de l'État : <b style="color:#10b981;">+${(entreeContrats + entreeEntreprises).toFixed(1)} Milliards HTG</b><br>• Dons (${G.politique_monetaire?.reseau || 'SWIFT'}) : <b style="color:#10b981;">+${dons} Milliards HTG</b><br>• Charges Fixes & Salaires : <b style="color:#ef4444;">-${fixes} Milliards HTG</b><hr style="border-color:#334155;">• Solde net : <b>${solde>=0?'+':''}${solde} Milliards HTG</b> | Trésor Dispo : <b style="color:#fbbf24;">${G.tresorerie} Milliards HTG</b></div><button class="btn-vert" onclick="document.getElementById('zone-modale').innerHTML=''">✅ Continuer</button></div></div>`;
+  actualiser();
+  sauvegarderPartie(true);
+  verifierFinDePartie();
 }
 
 actualiser();
