@@ -160,6 +160,7 @@ function avancerTemps(jours) {
       }
     });
   }
+  if (typeof genererNotificationDiplomatique === 'function') genererNotificationDiplomatique(jours);
    const trimActuel = Math.floor((G.jour_total - 1) / 60);
   actualiser();
   msg(`⏩ <strong>+${jours} jour(s) écoulé(s)</strong> — Nouvelle date : <b>${G.date_texte}</b> (Jour ${G.jour_total}/1826).`);
@@ -200,6 +201,9 @@ function actualiser() {
   document.getElementById('m-edu').innerText = "Caisse: " + G.caisses.education.toFixed(1) + " Mds | " + G.edu.scol + "%";
   document.getElementById('m-leg').innerText = "Caisse: " + G.caisses.social.toFixed(1) + " Mds | " + G.legitimite + "%";
   document.getElementById('m-dip').innerText = "Caisse: " + G.caisses.diplomatie.toFixed(1) + " Mds | " + G.soutien_int + "%";
+  const nbNotifs = (G.notifs_dip_actives || []).length;
+const badgeDip = document.getElementById('badge-dip-notifs');
+if (badgeDip) badgeDip.innerText = nbNotifs > 0 ? `(${nbNotifs})` : '';
   document.getElementById('m-ten').innerText = "Caisse: " + G.caisses.justice.toFixed(1) + " Mds | " + G.tension + "/100";
 
   const btnHdrCharger = document.getElementById('btn-hdr-charger');
@@ -1564,6 +1568,83 @@ function actSoc(t, cout) {
   msg(`🏥 Programme sanitaire/social lancé (-${cout} Mds HTG | Effet dans <b>${delai} jours</b>).`);
   actualiser();
 }
+function genererNotificationDiplomatique(joursEcoules = 7) {
+  if (typeof BIBLIOTHEQUE_NOTIFS === 'undefined') return;
+  if (!G.notifs_dip_actives) G.notifs_dip_actives = [];
+  if (!G.notifs_dip_traitees) G.notifs_dip_traitees = [];
+
+  for (let i = G.notifs_dip_actives.length - 1; i >= 0; i--) {
+    G.notifs_dip_actives[i].joursRestants -= joursEcoules;
+    if (G.notifs_dip_actives[i].joursRestants <= 0) {
+      G.notifs_dip_traitees.push(G.notifs_dip_actives[i].id);
+      G.notifs_dip_actives.splice(i, 1);
+    }
+  }
+
+  const diff = G.difficulte || 'facile';
+  const freq = diff === 'difficile' ? 90 : (diff === 'normal' ? 30 : 15);
+  const delaiFixe = diff === 'difficile' ? (10 + Math.floor(Math.random() * 6)) : (diff === 'normal' ? 30 : 60);
+
+  if (G.notifs_dip_actives.length < 3 && (G.jour_total % freq < joursEcoules || G.notifs_dip_actives.length === 0)) {
+    const dispos = BIBLIOTHEQUE_NOTIFS.filter(n => !G.notifs_dip_traitees.includes(n.id) && !G.notifs_dip_actives.some(a => a.id === n.id));
+    if (dispos.length > 0) {
+      const n = dispos[Math.floor(Math.random() * dispos.length)];
+      G.notifs_dip_actives.push({ ...n, joursRestants: delaiFixe, dateRecue: G.date_texte });
+    }
+  }
+}
+
+function repondreNotifDip(id, choix) {
+  const idx = (G.notifs_dip_actives || []).findIndex(n => n.id === id);
+  if (idx === -1) return;
+  const n = G.notifs_dip_actives[idx];
+  const cfg = n.dev[choix];
+  G.notifs_dip_actives.splice(idx, 1);
+  G.notifs_dip_traitees.push(n.id);
+
+    const multDiff = G.difficulte === 'difficile' ? 0.25 : (G.difficulte === 'normal' ? 0.50 : 0.80);
+  const appliquerEffets = () => {
+    if (cfg.tresor) { const m = Math.round(cfg.tresor * multDiff * 10)/10; G.tresorerie = Math.round((G.tresorerie + m)*10)/10; G.dip.dons_cumules += m; enregistrerFlux('entree', `Accord ${n.emetteur} (${n.num})`, m); }
+    if (cfg.tp) { const m = Math.round(cfg.tp * multDiff * 10)/10; G.caisses.travaux = Math.round((G.caisses.travaux + m)*10)/10; enregistrerFlux('entree', `Fonds MTPTC ${n.emetteur} (${n.num})`, m); }
+    if (cfg.edu) { const m = Math.round(cfg.edu * multDiff * 10)/10; G.caisses.education = Math.round((G.caisses.education + m)*10)/10; }
+    if (cfg.soc) { const m = Math.round(cfg.soc * multDiff * 10)/10; G.caisses.social = Math.round((G.caisses.social + m)*10)/10; }
+    if (cfg.agrCaisse) { const m = Math.round(cfg.agrCaisse * multDiff * 10)/10; G.caisses.agriculture = Math.round((G.caisses.agriculture + m)*10)/10; }
+    if (cfg.jusCaisse) { const m = Math.round(cfg.jusCaisse * multDiff * 10)/10; G.caisses.justice = Math.round((G.caisses.justice + m)*10)/10; }
+    if (cfg.ctrl) G.controle = Math.min(100, G.controle + cfg.ctrl);
+    if (cfg.leg) G.legitimite = Math.min(100, Math.max(0, G.legitimite + cfg.leg));
+    if (cfg.ten) G.tension = Math.min(100, Math.max(0, G.tension + cfg.ten));
+    if (cfg.chom) { G.taux_chomage = Math.max(0, Math.round((G.taux_chomage + cfg.chom)*10)/10); G.taux_travail = Math.min(100, Math.round((G.taux_travail - cfg.chom)*10)/10); }
+    if (cfg.scol) G.edu.scol = Math.min(100, G.edu.scol + cfg.scol);
+    if (cfg.couv) G.soc.couverture = Math.min(100, G.soc.couverture + cfg.couv);
+    if (cfg.depl) G.soc.deplaces = Math.max(0, Math.round((G.soc.deplaces + cfg.depl)*100)/100);
+    if (cfg.agr) G.agr.autosuffisance = Math.min(100, G.agr.autosuffisance + cfg.agr);
+    if (cfg.jus) G.jus.etat_droit = Math.min(100, G.jus.etat_droit + cfg.jus);
+    if (cfg.jeunesFormes) G.formations_jeunes.jeunes_formes += cfg.jeunesFormes;
+    if (cfg.pnhReg) G.pnh.reguliers += cfg.pnhReg;
+    if (cfg.pnhVed) G.pnh.vedettes = (G.pnh.vedettes || 3) + cfg.pnhVed;
+    if (cfg.fxDelta) G.banques.fx = Math.max(85, G.banques.fx + cfg.fxDelta);
+    if (cfg.dipKey && G.dip[cfg.dipKey] !== undefined) G.dip[cfg.dipKey] = Math.min(100, Math.max(0, G.dip[cfg.dipKey] + (cfg.rel || 0)));
+    if (cfg.usaDelta) G.dip.usa = Math.max(0, Math.min(100, G.dip.usa + cfg.usaDelta));
+    if (cfg.twDelta) G.dip.taiwan = Math.max(0, Math.min(100, G.dip.taiwan + cfg.twDelta));
+    if (cfg.rel) {
+      const amb = (G.ambassades_liste || []).find(a => a.id === n.paysId);
+      if (amb) amb.relation = Math.min(100, Math.max(0, amb.relation + cfg.rel));
+      const org = (G.organisations_int || []).find(o => o.id === n.paysId);
+      if (org) org.relation = Math.min(100, Math.max(0, org.relation + cfg.rel));
+      G.soutien_int = Math.min(100, Math.max(0, G.soutien_int + Math.round(cfg.rel / 2)));
+    }
+  };
+
+  if (choix === 'refuse' || !cfg.delaiEffet) {
+    appliquerEffets();
+    msg(`📩 <b>DÉPÊCHE ${n.num} (${n.emetteur}) :</b> ${cfg.msg}`, choix === 'refuse');
+  } else {
+    G.files_ministeres.diplomatie.push({ libelle: `${n.num} ${n.emetteur} (${choix === 'negocier' ? 'Négocié' : 'Signé'})`, jours: cfg.delaiEffet, appliquer: appliquerEffets });
+    msg(`📩 <b>DÉPÊCHE ${n.num} (${n.emetteur}) :</b> ${cfg.msg} (Exécution complète dans <b>${cfg.delaiEffet} jours</b>).`);
+  }
+  actualiser();
+}
+
 function renderDiplomatie() {
   const q = (G.files_ministeres?.diplomatie || []).map(x => `⏳ ${x.libelle} (${x.jours}j)`).join(' | ') || "Aucune mission en cours";
   let navDip = `<div class="rapport-box" style="border-left-color:#06b6d4;">
@@ -1601,7 +1682,24 @@ function renderDiplomatie() {
 
     return navDip + `<div class="ligne-decisions">${cartesContinents}</div>
       <div class="decision-card" style="margin-top:10px;"><div class="decision-titre" style="color:#d4af37;">👔 CORPS DIPLOMATIQUE & AMBASSADEURS D'HAÏTI</div><table class="mini-tbl">${lignesDiplos}</table></div>` + renderGestionRhEtParc('diplomatie', '#06b6d4');
-  } else {
+  }else {
+    const notifsHtml = (G.notifs_dip_actives || []).map(n => `
+      <div style="background:#0f172a; border:1px solid #334155; border-left:4px solid #fbbf24; border-radius:6px; padding:10px; margin-bottom:10px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+          <strong style="color:#d4af37;">📩 ${n.num} — ${n.emetteur} (${n.domaine})</strong>
+          <span style="font-size:0.78em; color:#ef4444; font-weight:bold;">⏳ Expire dans ${n.joursRestants}j (${n.urgence})</span>
+        </div>
+        <div style="font-weight:bold; color:#ffffff; font-size:0.9em; margin-bottom:4px;">${n.titre}</div>
+        <p style="font-size:0.84em; color:#cbd5e1; font-style:italic; margin:4px 0 6px 0;">« ${n.message} »</p>
+        <div style="font-size:0.8em; color:#10b981; margin-bottom:3px;"><b>Offre proposée :</b> ${n.offre.join(' • ')}</div>
+        <div style="font-size:0.8em; color:#fbbf24; margin-bottom:8px;"><b>Conditions :</b> ${n.conditions.join(' • ')}</div>
+        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+          <button class="btn-vert" style="flex:1; margin:0;" onclick="repondreNotifDip('${n.id}','accept')">1. ACCEPTER</button>
+          <button style="flex:1; background:#7f1d1d; border-color:#ef4444;" onclick="repondreNotifDip('${n.id}','refuse')">2. REFUSER</button>
+          <button class="btn-or" style="flex:1;" onclick="repondreNotifDip('${n.id}','negocier')">3. OUVRIR DES NÉGOCIATIONS</button>
+        </div>
+      </div>`).join('') || `<div style="color:#94a3b8; font-size:0.85em; padding:8px;">Aucune dépêche diplomatique en attente. Avancez le temps (+7j / +30j) pour recevoir les propositions des partenaires internationaux.</div>`;
+
     const lignesOrgs = (G.organisations_int || []).map(o => `<tr>
       <td><b>🌐 ${o.nom}</b> (Influence : <b>${o.relation}%</b>)<br><small style="color:#10b981;">✅ ${o.av}</small> | <small style="color:#f87171;">⚠️ ${o.cons}</small></td>
       <td style="text-align:right;"><button class="btn-vert" style="margin:0;width:auto;padding:3px 7px;" onclick="negocierOrganisation('${o.id}')">💬 Sommet (1.2 Mds HTG)</button></td>
@@ -1612,7 +1710,11 @@ function renderDiplomatie() {
       <td style="text-align:right;">${ao.pris ? '<b style="color:#10b981;">✅ Débloqué</b>' : `<button class="btn-or" style="margin:0;" onclick="repondreAppelOffre('${ao.id}')">📥 Soumissionner (+${ao.gainHtg} Mds)</button>`}</td>
     </tr>`).join('');
 
-    return navDip + `<div class="ligne-decisions">
+    return navDip + `<div class="decision-card" style="margin-bottom:10px; border-left-color:#fbbf24;">
+        <div class="decision-titre" style="color:#fbbf24;">📩 DÉPÊCHES & PROPOSITIONS DIPLOMATIQUES EN ATTENTE (${(G.notifs_dip_actives || []).length}) — DIFFICULTÉ : ${(G.difficulte || 'facile').toUpperCase()}</div>
+        ${notifsHtml}
+      </div>
+      <div class="ligne-decisions">
       <div class="decision-card"><div class="decision-titre" style="color:#60a5fa;">🌐 ORGANISATIONS INTERNATIONALES & ALLIANCES</div>
         <table class="mini-tbl">${lignesOrgs}</table>
         <button class="btn-or" style="width:100%;margin-top:8px;" onclick="repondreAppelOffre('diaspora_bons')">✈ Émettre Bons Diaspora « Bâtir Haïti » (-1.5 Mds MAE ➡ +4.8 Mds HTG Trésor)</button>
@@ -1623,7 +1725,6 @@ function renderDiplomatie() {
     </div>` + renderGestionRhEtParc('diplomatie', '#06b6d4');
   }
 }
-
 function affecterAmbassadeur(dipId) {
   const d = G.corps_diplomatique.find(x => x.id === dipId);
   const ambId = document.getElementById('sel-dip-' + dipId)?.value;
@@ -1692,10 +1793,21 @@ function repondreAppelOffre(id) {
   msg(`🎁 <b>FONDS DÉBLOQUÉS (${ao.bailleur}) :</b> +<b>${ao.gainHtg} Milliards HTG</b> versés au Trésor !<br>⚠️ ${ao.cons}`);
   actualiser();
 }
-function afficherIntroduction() {
+function afficherIntroduction(diff = 'facile') {
+  const choixDiff = document.getElementById('in-diff-jeu')?.value || diff || 'facile';
   Object.assign(G, JSON.parse(JSON.stringify(ETAT_INITIAL_G)));
   Object.assign(DEPTS_INFO, JSON.parse(JSON.stringify(ETAT_INITIAL_DEPTS)));
+  G.difficulte = choixDiff;
+    if (choixDiff === 'facile') { G.tresorerie = 20.0; G.tension = 50; }
+  else if (choixDiff === 'normal') { G.tresorerie = 15.0; G.tension = 70; }
+  else if (choixDiff === 'difficile') { G.tresorerie = 10.0; G.tension = 88; }
+  if (G.brh_comptes && G.brh_comptes[0]) G.brh_comptes[0].solde = G.tresorerie;
+    G.notifs_dip_actives = [];
+  G.notifs_dip_traitees = [];
   indexCrise = 0; dernierTrimestreTraite = 0; pageActuelle = 'accueil';
+  const zMsg = document.getElementById('zone-msg');
+  if (zMsg) zMsg.style.display = 'none';
+  if (typeof genererNotificationDiplomatique === 'function') genererNotificationDiplomatique(7);
   actualiser();
 
   document.getElementById('zone-modale').innerHTML = `
@@ -1854,7 +1966,15 @@ function afficherMenuPrincipal() {
   document.getElementById('zone-modale').innerHTML = `<div class="modal-overlay"><div class="modal-box" style="border-color:#d4af37; max-width:560px; text-align:center;">
     <h1 style="color:#d4af37; margin:4px 0; font-size:1.7em;">🇭🇹 HAÏTI 2026 : LA TRANSITION</h1>
     <p style="color:#94a3b8; font-size:0.92em; margin-bottom:20px;">Simulation Géopolitique, Économique et Institutionnelle</p>
-    <button class="btn-vert" style="font-size:1.05em; padding:12px; margin-bottom:10px;" onclick="afficherIntroduction()">🏛 NOUVELLE PARTIE</button>
+        <div style="margin-bottom:14px; background:#0f172a; padding:10px; border-radius:6px; border:1px solid #334155;">
+      <label style="color:#fbbf24; font-size:0.85em; font-weight:bold; display:block; margin-bottom:5px;">🎚 NIVEAU DE DIFFICULTÉ DIPLOMATIQUE :</label>
+      <select id="in-diff-jeu" style="width:100%; background:#1e293b; color:#fff; border:1px solid #475569; padding:7px; border-radius:4px;">
+        <option value="facile">🟢 FACILE — Délais souples & Appui international élevé</option>
+        <option value="normal">🟡 NORMAL — Exigences institutionnelles standard</option>
+        <option value="difficile">🔴 DIFFICILE — Conditions strictes & Délais réduits</option>
+      </select>
+    </div>
+    <button class="btn-vert" style="font-size:1.05em; padding:12px; margin-bottom:10px;" onclick="afficherIntroduction(document.getElementById('in-diff-jeu')?.value || 'facile')">🏛 NOUVELLE PARTIE</button>
     <button class="btn-or" style="width:100%; font-size:1em; padding:12px; margin-bottom:10px;" ${brut ? '' : 'disabled'} onclick="chargerPartie()">📂 CHARGER LA PARTIE SAUVEGARDÉE<br><small style="font-weight:normal; color:#fef3c7;">${infoSave}</small></button>
     <button style="width:100%; background:#7f1d1d; border-color:#ef4444; padding:10px;" ${brut ? '' : 'disabled'} onclick="supprimerSauvegarde()">🗑️ SUPPRIMER LA SAUVEGARDE</button>
   </div></div>`;
