@@ -5,90 +5,93 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>HAÏTI 2026 : LA TRANSITION — Simulation Présidentielle</title>
   <link rel="icon" href="data:,">
-  <link rel="stylesheet" href="style.css?v=10">
+  <link rel="stylesheet" href="style.css?v=15">
 </head>
 <body>
 
   <!-- ARRIÈRE-PLAN PLEIN ÉCRAN DYNAMIQUE -->
-  <img id="bg-ecran-jeu" src="images/fond_accueil.png" style="position:fixed; top:0; left:0; width:100vw; height:100vh; object-fit:contain; background:#060b14; opacity:0.35; z-index:-1; pointer-events:none;">
+  <img id="bg-ecran-jeu" src="fond_accueil.png" style="position:fixed; top:0; left:0; width:100vw; height:100vh; object-fit:contain; background:#060b14; opacity:0.40; z-index:0; pointer-events:none;">
 
-  <header class="header-haiti">
-    <div style="display:flex; align-items:center; gap:12px;">
-      <div style="display:flex; flex-direction:column; width:44px; height:28px; border-radius:3px; overflow:hidden; border:1px solid #475569; position:relative;">
-        <div style="background:#00209F; height:50%; width:100%;"></div>
-        <div style="background:#D21034; height:50%; width:100%;"></div>
-        <div style="position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); background:#ffffff; width:12px; height:9px; display:flex; align-items:center; justify-content:center; font-size:6px;">🌴</div>
-      </div>
-      <div>
-        <div style="font-weight:bold; font-size:1.1em; color:#ffffff;">PALAIS NATIONAL — <span id="hdr-date">1er Octobre 2026</span></div>
-        <div style="font-size:0.8em; color:#94a3b8;">
-          Jour <b id="hdr-jour" style="color:#fbbf24;">1</b> / 1826 | Budget : <b id="hdr-bud" style="color:#38bdf8;">401.2 Milliards HTG/an</b> | Chantier : <b id="hdr-chantier">Aucun chantier</b> | Formation : <b id="hdr-form">Aucune</b>
+  <div id="interface-jeu" style="position:relative; z-index:1;">
+    <header class="header-haiti">
+      <div style="display:flex; align-items:center; gap:12px;">
+        <div style="display:flex; flex-direction:column; width:44px; height:28px; border-radius:3px; overflow:hidden; border:1px solid #475569; position:relative;">
+          <div style="background:#00209F; height:50%; width:100%;"></div>
+          <div style="background:#D21034; height:50%; width:100%;"></div>
+          <div style="position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); background:#ffffff; width:12px; height:9px; display:flex; align-items:center; justify-content:center; font-size:6px;">🌴</div>
+        </div>
+        <div>
+          <div style="font-weight:bold; font-size:1.1em; color:#ffffff;">PALAIS NATIONAL — <span id="hdr-date">1er Octobre 2026</span></div>
+          <div style="font-size:0.8em; color:#94a3b8;">
+            Jour <b id="hdr-jour" style="color:#fbbf24;">1</b> / 1826 | Budget : <b id="hdr-bud" style="color:#38bdf8;">401.2 Milliards HTG/an</b> | Chantier : <b id="hdr-chantier">Aucun chantier</b> | Formation : <b id="hdr-form">Aucune</b>
+          </div>
         </div>
       </div>
+
+      <div style="display:flex; gap:5px; flex-wrap:wrap;">
+        <button class="btn-or" onclick="avancerTemps(7)">⏩ +7j</button>
+        <button class="btn-or" onclick="avancerTemps(30)">⏩ +30j</button>
+        <button class="btn-or" onclick="avancerTemps(90)">⏩ +90j</button>
+        <button onclick="sauvegarderPartie()">💾 Sauver</button>
+        <button id="btn-hdr-charger" onclick="chargerPartie()">📂 Charger</button>
+        <button onclick="afficherMenuPrincipal()">🏠 Menu</button>
+      </div>
+    </header>
+
+    <div class="rapport-box" style="display:flex; justify-content:space-between; flex-wrap:wrap; padding:6px 14px; margin-bottom:6px; border-left-color:#10b981;">
+      <span>👥 <b>POPULATION (<span id="pop-tot">11.8</span> M) :</b> Enfants : <b id="pop-enf">3.7</b>M | Jeunes : <b id="pop-jeu">2.3</b>M | Adultes : <b id="pop-adu">5.2</b>M | Aînés : <b id="pop-ain">0.6</b>M</span>
+      <span>💼 <b>EMPLOI :</b> Actifs : <b id="emp-act" style="color:#10b981;">62.0%</b> | Chômage : <b id="emp-cho" style="color:#ef4444;">38.0%</b></span>
     </div>
 
-    <div style="display:flex; gap:5px; flex-wrap:wrap;">
-      <button class="btn-or" onclick="avancerTemps(7)">⏩ +7j</button>
-      <button class="btn-or" onclick="avancerTemps(30)">⏩ +30j</button>
-      <button class="btn-or" onclick="avancerTemps(90)">⏩ +90j</button>
-      <button onclick="sauvegarderPartie()">💾 Sauver</button>
-      <button id="btn-hdr-charger" onclick="chargerPartie()">📂 Charger</button>
-      <button onclick="afficherMenuPrincipal()">🏠 Menu</button>
-    </div>
-  </header>
+    <nav class="menu-bar">
+      <div class="menu-item actif" id="tab-accueil" onclick="ouvrirPage('accueil')">
+        <div class="menu-top"><span>🏛 VUE GLOBALE</span></div>
+        <div class="menu-val">Cabinet & Carte</div>
+      </div>
+      <div class="menu-item" id="tab-finances" onclick="ouvrirPage('finances')">
+        <div class="menu-top"><span>💰 FINANCES</span></div>
+        <div class="menu-val" id="m-tresor">15.0 Milliards HTG</div>
+      </div>
+      <div class="menu-item" id="tab-defense" onclick="ouvrirPage('defense')">
+        <div class="menu-top"><span>🛡 DÉFENSE/PNH</span></div>
+        <div class="menu-val" id="m-controle">Caisse: 8.5 Mds | 30%</div>
+      </div>
+      <div class="menu-item" id="tab-travaux" onclick="ouvrirPage('travaux')">
+        <div class="menu-top"><span>🏗 TRAVAUX (MTPTC)</span></div>
+        <div class="menu-val" id="m-tp">Caisse: 7.0 Mds | 0</div>
+      </div>
+      <div class="menu-item" id="tab-agriculture" onclick="ouvrirPage('agriculture')">
+        <div class="menu-top"><span>🌾 AGRICULTURE</span></div>
+        <div class="menu-val" id="m-agr">Caisse: 4.5 Mds | 44%</div>
+      </div>
+      <div class="menu-item" id="tab-education" onclick="ouvrirPage('education')">
+        <div class="menu-top"><span>🎓 ÉDUCATION</span></div>
+        <div class="menu-val" id="m-edu">Caisse: 5.5 Mds | 58%</div>
+      </div>
+      <div class="menu-item" id="tab-social" onclick="ouvrirPage('social')">
+        <div class="menu-top"><span>🏥 SOCIAL & SANTÉ</span></div>
+        <div class="menu-val" id="m-leg">Caisse: 5.0 Mds | 15%</div>
+      </div>
+      <div class="menu-item" id="tab-diplomatie" onclick="ouvrirPage('diplomatie')">
+        <div class="menu-top"><span>🌍 DIPLOMATIE <span id="badge-dip-notifs" style="color:#fbbf24;"></span></span></div>
+        <div class="menu-val" id="m-dip">Caisse: 2.5 Mds | 45%</div>
+      </div>
+      <div class="menu-item" id="tab-justice" onclick="ouvrirPage('justice')">
+        <div class="menu-top"><span>⚖ JUSTICE & LOIS</span></div>
+        <div class="menu-val" id="m-ten">Caisse: 2.5 Mds | 80/100</div>
+      </div>
+    </nav>
 
-  <div class="rapport-box" style="display:flex; justify-content:space-between; flex-wrap:wrap; padding:6px 14px; margin-bottom:6px; border-left-color:#10b981;">
-    <span>👥 <b>POPULATION (<span id="pop-tot">11.8</span> M) :</b> Enfants : <b id="pop-enf">3.7</b>M | Jeunes : <b id="pop-jeu">2.3</b>M | Adultes : <b id="pop-adu">5.2</b>M | Aînés : <b id="pop-ain">0.6</b>M</span>
-    <span>💼 <b>EMPLOI :</b> Actifs : <b id="emp-act" style="color:#10b981;">62.0%</b> | Chômage : <b id="emp-cho" style="color:#ef4444;">38.0%</b></span>
+    <div id="zone-msg" class="fenetre-info" style="display:none;"></div>
+    <main id="contenu-principal"></main>
   </div>
 
-  <nav class="menu-bar">
-    <div class="menu-item actif" id="tab-accueil" onclick="ouvrirPage('accueil')">
-      <div class="menu-top"><span>🏛 VUE GLOBALE</span></div>
-      <div class="menu-val">Cabinet & Carte</div>
-    </div>
-    <div class="menu-item" id="tab-finances" onclick="ouvrirPage('finances')">
-      <div class="menu-top"><span>💰 FINANCES</span></div>
-      <div class="menu-val" id="m-tresor">15.0 Milliards HTG</div>
-    </div>
-    <div class="menu-item" id="tab-defense" onclick="ouvrirPage('defense')">
-      <div class="menu-top"><span>🛡 DÉFENSE/PNH</span></div>
-      <div class="menu-val" id="m-controle">Caisse: 8.5 Mds | 30%</div>
-    </div>
-    <div class="menu-item" id="tab-travaux" onclick="ouvrirPage('travaux')">
-      <div class="menu-top"><span>🏗 TRAVAUX (MTPTC)</span></div>
-      <div class="menu-val" id="m-tp">Caisse: 7.0 Mds | 0</div>
-    </div>
-    <div class="menu-item" id="tab-agriculture" onclick="ouvrirPage('agriculture')">
-      <div class="menu-top"><span>🌾 AGRICULTURE</span></div>
-      <div class="menu-val" id="m-agr">Caisse: 4.5 Mds | 44%</div>
-    </div>
-    <div class="menu-item" id="tab-education" onclick="ouvrirPage('education')">
-      <div class="menu-top"><span>🎓 ÉDUCATION</span></div>
-      <div class="menu-val" id="m-edu">Caisse: 5.5 Mds | 58%</div>
-    </div>
-    <div class="menu-item" id="tab-social" onclick="ouvrirPage('social')">
-      <div class="menu-top"><span>🏥 SOCIAL & SANTÉ</span></div>
-      <div class="menu-val" id="m-leg">Caisse: 5.0 Mds | 15%</div>
-    </div>
-    <div class="menu-item" id="tab-diplomatie" onclick="ouvrirPage('diplomatie')">
-      <div class="menu-top"><span>🌍 DIPLOMATIE <span id="badge-dip-notifs" style="color:#fbbf24;"></span></span></div>
-      <div class="menu-val" id="m-dip">Caisse: 2.5 Mds | 45%</div>
-    </div>
-    <div class="menu-item" id="tab-justice" onclick="ouvrirPage('justice')">
-      <div class="menu-top"><span>⚖ JUSTICE & LOIS</span></div>
-      <div class="menu-val" id="m-ten">Caisse: 2.5 Mds | 80/100</div>
-    </div>
-  </nav>
+  <div id="zone-modale" style="position:relative; z-index:99999;"></div>
 
-  <div id="zone-msg" class="fenetre-info" style="display:none;"></div>
-  <main id="contenu-principal"></main>
-  <div id="zone-modale"></div>
-
-  <script src="data.js?v=10"></script>
-  <script src="notifications.js?v=10"></script>
-  <script src="haiti_depts.js?v=10"></script>
-  <script src="map.js?v=10"></script>
-  <script src="app.js?v=10"></script>
+  <script src="data.js?v=15"></script>
+  <script src="notifications.js?v=15"></script>
+  <script src="haiti_depts.js?v=15"></script>
+  <script src="map.js?v=15"></script>
+  <script src="app.js?v=15"></script>
 </body>
 </html>

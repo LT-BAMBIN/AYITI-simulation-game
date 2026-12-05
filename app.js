@@ -1778,8 +1778,8 @@ function afficherIntroduction(diff = 'facile') {
   actualiser();
 
   document.getElementById('zone-modale').innerHTML = `
-    <div class="modal-overlay fond-menu" style="flex-direction:column;">
-    <div id="ecran-contexte" style="max-width:740px; width:92%; background:rgba(11, 19, 34, 0.90); border:1px solid #d4af37; border-radius:10px; padding:34px 28px; text-align:center; box-shadow:0 20px 50px rgba(0,0,0,0.85); transition:opacity 0.3s;">
+  <div class="modal-overlay" style="flex-direction:column; background: linear-gradient(rgba(6, 11, 20, 0.45), rgba(6, 11, 20, 0.68)), url('fond_accueil.png') center center / contain no-repeat #060b14 !important;">
+    <div id="ecran-contexte" style="max-width:740px; width:92%; background:#0b1322; border:1px solid #d4af37; border-radius:10px; padding:34px 28px; text-align:center; box-shadow:0 20px 50px rgba(0,0,0,0.95); transition:opacity 0.3s;">
       <h1 style="color:#ffffff; margin:0 0 6px 0; font-size:2em; letter-spacing:1px;">🇭🇹 HAÏTI 2026 : LA TRANSITION</h1>
       <div style="color:#d4af37; font-size:0.85em; font-weight:bold; letter-spacing:1.2px; margin-bottom:18px;">CONTEXTE HISTORIQUE &amp; PRISE DE POUVOIR</div>
       <p style="color:#cbd5e1; font-size:0.95em; line-height:1.65; text-align:left; margin:0 0 26px 0;">
@@ -1787,7 +1787,7 @@ function afficherIntroduction(diff = 'facile') {
       </p>
       <button onclick="afficherDiscoursInvestiture()" style="width:100%; background:#0f172a; border:1px solid #2563eb; color:#60a5fa; padding:12px; font-size:0.98em; font-weight:bold; border-radius:6px; cursor:pointer;">Prendre mes fonctions</button>
     </div>
-    <div id="ecran-discours" style="display:none; max-width:660px; width:90%; background:rgba(11, 19, 34, 0.94); border:1px solid #d4af37; border-radius:10px; padding:26px; margin-top:-45px; z-index:10; box-shadow:0 25px 60px rgba(0,0,0,0.95);">
+    <div id="ecran-discours" style="display:none; max-width:660px; width:90%; background:#0b1322; border:1px solid #d4af37; border-radius:10px; padding:26px; margin-top:-45px; z-index:10; box-shadow:0 25px 60px rgba(0,0,0,0.95);">
       <div style="color:#d4af37; font-weight:bold; font-size:1.05em; margin-bottom:8px;">🎙️ DISCOURS D'INVESTITURE OFFICIEL — Palais National (1er Octobre 2026)</div>
       <p style="color:#e2e8f0; font-style:italic; font-size:0.95em; line-height:1.6; text-align:left; margin:0 0 18px 0;">
         « Peuple haïtien, l'heure n'est plus aux promesses mais aux actes. Dès cette minute, j'installe mon cabinet de crise. Chaque gourde du budget sera contrôlée, chaque infrastructure stratégique sera défendue, et nous rendrons à Haïti sa souveraineté et sa dignité. »
@@ -1796,6 +1796,7 @@ function afficherIntroduction(diff = 'facile') {
     </div>
   </div>`;
 }
+
 function afficherDiscoursInvestiture() {
   const ctx = document.getElementById('ecran-contexte');
   const disc = document.getElementById('ecran-discours');
@@ -1884,13 +1885,13 @@ function appliquerFondEcran() {
   if (!bg) return;
 
   if (pageActuelle === 'diplomatie') {
-    bg.src = 'images/fond_diplomatie.jpg';
+    bg.src = 'fond_diplomatie.jpg';
     bg.style.objectFit = 'cover';
-    bg.style.opacity = '0.35';
+    bg.style.opacity = '0.40';
   } else {
-    bg.src = 'images/fond_accueil.png';
+    bg.src = 'fond_accueil.png';
     bg.style.objectFit = 'contain';
-    bg.style.opacity = '0.35';
+    bg.style.opacity = '0.40';
   }
 }
 actualiser();
@@ -1942,8 +1943,8 @@ function renderJustice() {
     const p = JSON.parse(brut);
     infoSave = `Jour ${p.G.jour_total}/1826 — ${p.G.date_texte} (Trésor : ${p.G.tresorerie.toFixed(1)} Mds HTG)`;
   }
-  document.getElementById('zone-modale').innerHTML = `<div class="modal-overlay fond-menu">
-    <div class="modal-box" style="border-color:#d4af37; max-width:560px; text-align:center; background:rgba(11, 19, 34, 0.88);">
+  document.getElementById('zone-modale').innerHTML = `<div class="modal-overlay" style="background: linear-gradient(rgba(6, 11, 20, 0.45), rgba(6, 11, 20, 0.68)), url('fond_accueil.png') center center / contain no-repeat #060b14 !important;">
+    <div class="modal-box" style="border-color:#d4af37; max-width:560px; text-align:center; background:#0b1322;">
       <h1 style="color:#d4af37; margin:4px 0; font-size:1.7em;">🇭🇹 HAÏTI 2026 : LA TRANSITION</h1>
       <p style="color:#94a3b8; font-size:0.92em; margin-bottom:16px;">Simulation Géopolitique, Économique et Institutionnelle</p>
       <div style="margin-bottom:14px; background:#0f172a; padding:10px; border-radius:6px; border:1px solid #334155;">
@@ -1960,6 +1961,7 @@ function renderJustice() {
     </div>
   </div>`;
 }
+
 function supprimerSauvegarde() {
   localStorage.removeItem('haiti2026_save');
   afficherMenuPrincipal();
