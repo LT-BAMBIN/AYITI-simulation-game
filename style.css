@@ -14,16 +14,34 @@ body {
 }
 
 .header-haiti {
-  background: linear-gradient(135deg, rgba(11, 19, 34, 0.88) 0%, rgba(17, 28, 51, 0.88) 100%);
+  background: linear-gradient(135deg, rgba(11, 19, 34, 0.90) 0%, rgba(17, 28, 51, 0.90) 100%);
   border: 1px solid #d4af37;
   border-radius: 8px;
-  padding: 12px 16px;
+  padding: 10px 16px;
+  display: block;
+  margin-bottom: 8px;
+}
+
+.header-top-row {
   display: flex;
   justify-content: space-between;
   align-items: center;
   flex-wrap: wrap;
   gap: 10px;
-  margin-bottom: 8px;
+  width: 100%;
+}
+
+.header-bottom-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  width: 100%;
+  margin-top: 8px;
+  padding-top: 7px;
+  border-top: 1px solid #334155;
+  font-size: 0.84em;
 }
 
 .menu-bar {
@@ -339,18 +357,10 @@ input[type="number"], input[type="text"], select {
   }
 
   .header-haiti {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 10px;
     padding: 10px;
   }
 
-  .header-haiti > div:last-child {
-    width: 100%;
-    justify-content: space-between;
-  }
-
-  .header-haiti button {
+  .header-top-row button {
     flex: 1;
     padding: 8px 6px;
     font-size: 0.8em;

@@ -1,11 +1,9 @@
-// === CONFIGURATION MODIFIABLE DES POURCENTAGES & COULEURS DE CONTRÔLE ===
-// Vous pouvez changer librement les pourcentages (min) et les codes couleurs ci-dessous :
 const CONFIG_COULEURS_CARTE = [
-  { min: 80, couleur: "#15803d" }, // Vert foncé : contrôle total (80% à 100%)
-  { min: 60, couleur: "#22c55e" }, // Vert clair : territoire sécurisé (60% à 79%)
-  { min: 40, couleur: "#d97706" }, // Orange : zone contestée (40% à 59%)
-  { min: 20, couleur: "#dc2626" }, // Rouge : forte présence des gangs (20% à 39%)
-  { min: 0,  couleur: "#7f1d1d" }  // Rouge sombre : zone critique (0% à 19%)
+  { min: 80, couleur: "#15803d" },
+  { min: 60, couleur: "#22c55e" },
+  { min: 40, couleur: "#d97706" },
+  { min: 20, couleur: "#dc2626" },
+  { min: 0,  couleur: "#7f1d1d" }
 ];
 
 function obtenirCouleurControle(ctrl) {
@@ -66,27 +64,28 @@ const PROJETS_ROUTES_GPS = {
 
 function genererSvgHorsLigneGeoJson() {
   if (typeof HAITI_GEOJSON === 'undefined') {
-    return `<text x="320" y="195" fill="#e0f2fe" text-anchor="middle">Fichier haiti_depts.js non chargé</text>`;
+    return '<text x="320" y="195" fill="#e0f2fe" text-anchor="middle">Fichier haiti_depts.js non chargé</text>';
   }
   const minLng = -75.2, maxLng = -71.55, minLat = 17.95, maxLat = 20.15;
   const projX = (lng) => Math.round(((lng - minLng) / (maxLng - minLng)) * 620 + 10);
   const projY = (lat) => Math.round(((maxLat - lat) / (maxLat - minLat)) * 370 + 10);
 
-  let pathsHtml = `
-    <defs>
-      <radialGradient id="merBleue" cx="42%" cy="48%" r="70%">
-        <stop offset="0%" stop-color="#075985" />
-        <stop offset="45%" stop-color="#082f49" />
-        <stop offset="100%" stop-color="#041527" />
-      </radialGradient>
-    </defs>
-    <rect x="0" y="0" width="640" height="390" fill="url(#merBleue)" />
-    <text x="155" y="45" fill="#7dd3fc" opacity="0.35" font-size="11" font-weight="bold" letter-spacing="2">OCÉAN ATLANTIQUE</text>
-    <text x="120" y="155" fill="#7dd3fc" opacity="0.35" font-size="11" font-weight="bold" letter-spacing="2">GOLFE DE LA GONÂVE</text>
-    <text x="230" y="376" fill="#7dd3fc" opacity="0.35" font-size="11" font-weight="bold" letter-spacing="2">MER DES CARAÏBES</text>
-    <polygon points="596,84 640,78 640,372 594,365 601,323 569,296 589,257 577,212 615,168 604,128" fill="#0f172a" stroke="#334155" stroke-width="1.2" />
-    <text x="624" y="225" fill="#64748b" font-size="9" font-weight="bold" text-anchor="middle" transform="rotate(90 624,225)" letter-spacing="1.5">RÉP. DOMINICAINE</text>
-  `;
+  const listeTerritoires = Object.values(DEPTS_INFO);
+  const nbTerritoires = listeTerritoires.length || 15;
+  const tensionGlobale = Math.round(listeTerritoires.reduce((acc, d) => acc + (d.tension || 60), 0) / nbTerritoires);
+  const controleGlobal = Math.round(listeTerritoires.reduce((acc, d) => acc + (d.ctrl || 0), 0) / nbTerritoires);
+  const totalFadhDep = Object.values(G.fadh?.dep || {}).reduce((a, b) => a + b, 0);
+  const totalPnhDep = Object.values(G.pnh?.dep || {}).reduce((a, b) => a + b, 0);
+  const totalEcoles = listeTerritoires.reduce((acc, d) => acc + (d.ecoles || 0), 0);
+  const totalHopitaux = listeTerritoires.reduce((acc, d) => acc + (d.hopitaux || 0), 0);
+  const colTension = tensionGlobale >= 70 ? "#ef4444" : (tensionGlobale >= 45 ? "#fbbf24" : "#10b981");
+
+  let pathsHtml = '<defs><radialGradient id="merBleue" cx="42%" cy="48%" r="70%"><stop offset="0%" stop-color="#075985" /><stop offset="45%" stop-color="#082f49" /><stop offset="100%" stop-color="#041527" /></radialGradient></defs>';
+  pathsHtml += '<rect x="0" y="0" width="640" height="390" fill="url(#merBleue)" />';
+  pathsHtml += '<text x="200" y="135" fill="#7dd3fc" opacity="0.28" font-size="10" font-weight="bold" letter-spacing="2">GOLFE DE LA GONÂVE</text>';
+  pathsHtml += '<text x="230" y="376" fill="#7dd3fc" opacity="0.35" font-size="11" font-weight="bold" letter-spacing="2">MER DES CARAÏBES</text>';
+  pathsHtml += '<polygon points="596,84 640,78 640,372 594,365 601,323 569,296 589,257 577,212 615,168 604,128" fill="#0f172a" stroke="#334155" stroke-width="1.2" />';
+  pathsHtml += '<text x="624" y="225" fill="#64748b" font-size="9" font-weight="bold" text-anchor="middle" transform="rotate(90 624,225)" letter-spacing="1.5">RÉP. DOMINICAINE</text>';
 
   HAITI_GEOJSON.features.forEach(f => {
     const code = detecterCodeDeptGeoJson(f.properties);
@@ -128,6 +127,20 @@ function genererSvgHorsLigneGeoJson() {
     const ctrl = DEPTS_INFO[code].ctrl;
     pathsHtml += `<text x="${projX(c.lng)}" y="${projY(c.lat)}" class="dept-txt">${c.nom} (${ctrl}%)</text>`;
   });
+
+  pathsHtml += '<g transform="translate(12, 12)">' +
+    '<rect x="0" y="0" width="192" height="86" rx="6" fill="#0b1322" fill-opacity="0.92" stroke="#d4af37" stroke-width="1.2" />' +
+    '<text x="10" y="16" fill="#d4af37" font-size="9.5" font-weight="bold">VUE GLOBALE TERRITOIRE</text>' +
+    '<line x1="8" y1="22" x2="184" y2="22" stroke="#334155" stroke-width="0.8" />' +
+    '<text x="10" y="36" fill="#cbd5e1" font-size="9">Tension totale :</text>' +
+    '<text x="182" y="36" fill="' + colTension + '" font-size="9.5" font-weight="bold" text-anchor="end">' + tensionGlobale + '/100</text>' +
+    '<text x="10" y="50" fill="#cbd5e1" font-size="9">Controle global :</text>' +
+    '<text x="182" y="50" fill="#60a5fa" font-size="9.5" font-weight="bold" text-anchor="end">' + controleGlobal + '%</text>' +
+    '<text x="10" y="64" fill="#cbd5e1" font-size="9">Garnisons :</text>' +
+    '<text x="182" y="64" fill="#10b981" font-size="8.8" font-weight="bold" text-anchor="end">' + totalFadhDep.toLocaleString('fr-FR') + ' FAdH | ' + totalPnhDep.toLocaleString('fr-FR') + ' PNH</text>' +
+    '<text x="10" y="78" fill="#cbd5e1" font-size="9">Batiments :</text>' +
+    '<text x="182" y="78" fill="#f8fafc" font-size="8.8" font-weight="bold" text-anchor="end">' + totalEcoles.toLocaleString('fr-FR') + ' Ec. | ' + totalHopitaux.toLocaleString('fr-FR') + ' Hop.</text>' +
+  '</g>';
 
   return pathsHtml;
 }
